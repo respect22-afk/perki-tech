@@ -424,7 +424,7 @@ function exportCalculation(state, kind) {
   const result = estimate ? commercial(values) : servicePlan(state);
   if (!result) return;
   const rows = [
-    ['PERKI.DEV', estimate ? 'Коммерческий расчёт' : 'Заказ-наряд'],
+    ['PERKI', estimate ? 'Коммерческий расчёт' : 'Заказ-наряд'],
     ['Режим', 'Учебный пример. Суммы без НДС.'],
     ...(estimate ? [] : [['Плановая дата', state.starts || 'Не выбрана'], ['Бригада', state.brigade],
       ['Объём предложения, м²', csvNumber.format(state.snapshot.area)], ['Цена предложения, ₽', csvRubles(state.snapshot.price)],

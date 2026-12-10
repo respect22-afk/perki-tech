@@ -1,7 +1,8 @@
 export const brand = {
-  name: 'PERKI.DEV',
+  name: 'PERKI',
   wordmark: 'perki',
   slogan: 'Усиливаем бизнес технологиями',
+  siteURL: 'https://perki.tech',
   palette: { white: '#FFFFFF', ink: '#101010', accent: '#0047FF' },
 };
 

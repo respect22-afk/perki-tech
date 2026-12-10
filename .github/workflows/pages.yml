@@ -1,4 +1,4 @@
-name: Deploy PERKI.DEV
+name: Deploy PERKI
 
 on:
   pull_request:
@@ -31,14 +31,12 @@ jobs:
         run: |
           node build.mjs
           node --test
-      - name: Получить адрес GitHub Pages
+      - name: Подготовить окружение GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: pages
         uses: actions/configure-pages@v5
       - name: Собрать файлы для публикации
         if: steps.pages.outcome == 'success'
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: node build.mjs --output dist
       - name: Упаковать статический сайт
         if: steps.pages.outcome == 'success'

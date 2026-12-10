@@ -1,6 +1,6 @@
-# PERKI.DEV · Electric Black & White
+# PERKI · Electric Black & White
 
-«Усиливаем бизнес технологиями». Статическая витрина студии с шестью интерактивными демоверсиями.
+«Усиливаем бизнес технологиями». Статическая витрина студии с шестью интерактивными демоверсиями. Официальный домен — `perki.tech`.
 
 ## Запуск и редактирование
 
@@ -20,7 +20,7 @@ node --test
 
 | Файл | Содержимое |
 |---|---|
-| `src/site.mjs` | Название, логотип, слоган, палитра и данные каталога |
+| `src/site.mjs` | Название, домен, слоган, логотип, палитра и данные каталога |
 | `src/home.html`, `src/privacy.html` | Секции главной и политики |
 | `assets/styles.css` | Сетка, типографика, компоненты и адаптация |
 | `assets/app.js`, `assets/showcase.js` | Меню, калькулятор времени, форма и переключение витрины |
@@ -58,26 +58,37 @@ node --test
 
 ## Сборка для GitHub Pages
 
-Для локальной проверки публикации соберите сайт в отдельную папку. В `SITE_URL` можно указать GitHub Pages с путём репозитория или адрес собственного домена.
+Чтобы проверить файлы для публикации локально, соберите сайт в отдельную папку.
 
 ```powershell
-$env:SITE_URL = 'https://owner.github.io/perki-dev'
 node build.mjs --output dist
-Remove-Item Env:SITE_URL
 ```
 
-`SITE_URL` задаёт адреса для canonical, Open Graph, Schema.org, sitemap и robots. Навигация и ресурсы используют относительные пути. В `dist/` сборка копирует только файлы, необходимые браузеру. Страницы `/demos/` доступны по прямым ссылкам и указывают canonical на страницы продуктов. Поисковым системам передаётся `noindex` для отдельных демо и устаревшего адреса план-графика.
+Сборка использует `https://perki.tech` из `src/site.mjs` для canonical, Open Graph, Schema.org, sitemap и robots. Для тестовой сборки адрес можно переопределить переменной `SITE_URL`. Навигация и ресурсы используют относительные пути. В `dist/` сборка копирует только файлы, необходимые браузеру. Страницы `/demos/` доступны по прямым ссылкам и указывают canonical на страницы продуктов. Поисковым системам передаётся `noindex` для отдельных демо и устаревшего адреса план-графика.
 
 ### Первая публикация
 
 1. После согласования первой публичной публикации подключите локальный репозиторий к публичному репозиторию GitHub с основной веткой `main`. Публичный репозиторий подходит для GitHub Pages на тарифе GitHub Free.
-2. В **Settings → Pages → Build and deployment → Source** выберите **GitHub Actions**. Запустите **Deploy PERKI.DEV** из вкладки **Actions**, если первый push был до настройки Pages. [Источник публикации GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-3. Проверьте URL из задачи `deploy` и доступность `sitemap.xml`. У сайта в подпапке `/<repository>/robots.txt` находится внутри проекта. Правила обхода поисковые роботы читают в корне хоста.
+2. В репозитории откройте **Settings → Pages → Build and deployment → Source** и выберите **GitHub Actions**. Подключите домен по инструкции ниже. [Источник публикации GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+3. Запустите **Deploy PERKI** из вкладки **Actions**, если первый push был до настройки Pages. После публикации проверьте главную, продуктовые демо, `/robots.txt` и `/sitemap.xml` на `https://perki.tech`.
 
-При каждом push в `main` workflow запускает тесты, получает адрес сайта из GitHub Pages, собирает `dist/` и публикует его. В pull request выполняются сборка и тесты. Авторизация для деплоя берётся из GitHub Actions. [Сборка и деплой с GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+При каждом push в `main` workflow запускает тесты, собирает `dist/` и публикует его. В pull request выполняются сборка и тесты. Авторизация для деплоя берётся из GitHub Actions. [Сборка и деплой с GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 
-### Собственный домен
+### Подключение `perki.tech`
 
-Подтвердите владение доменом в GitHub, укажите его в **Settings → Pages → Custom domain** и добавьте DNS-записи для выбранного домена или поддомена. После проверки DNS включите **Enforce HTTPS** и повторно запустите **Deploy PERKI.DEV**. Workflow возьмёт новый адрес из настроек Pages и пересоберёт метаданные по нему. [Проверка владения доменом](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) · [Подключение домена](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+1. Проверьте у регистратора, что у `perki.tech` назначены NS выбранного DNS-провайдера. В настройках профиля или организации, которой принадлежит репозиторий, откройте **Pages → Add a domain** и введите `perki.tech`. Добавьте в DNS запись `TXT` с именем и значением, которые покажет GitHub, затем нажмите **Verify**. Сохраните эту запись после проверки. [Проверка владения доменом](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages)
+2. В самом репозитории откройте **Settings → Pages → Custom domain**, введите `perki.tech` и сохраните. Затем добавьте записи ниже в DNS-зоне домена. [Подключение домена](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+
+| Имя | Тип | Значение |
+|---|---|---|
+| `@` | `A` | `185.199.108.153` |
+| `@` | `A` | `185.199.109.153` |
+| `@` | `A` | `185.199.110.153` |
+| `@` | `A` | `185.199.111.153` |
+| `www` | `CNAME` | `<владелец-репозитория>.github.io` |
+
+В панели DNS `@` обозначает корень зоны `perki.tech`. В значении `CNAME` используйте только хост аккаунта или организации GitHub. Установите стандартный TTL провайдера. Если для корня или `www` стоят записи парковки, замените их записями GitHub. Почтовые записи оставьте на месте. Для IPv6 добавьте к `A` четыре `AAAA` для `@` со значениями `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`. [Записи DNS GitHub Pages](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#dns-records-for-your-custom-domain)
+
+После проверки DNS и выпуска сертификата включите **Enforce HTTPS**. Проверьте, что `www.perki.tech` перенаправляет на `https://perki.tech`. [Поддомен www и HTTPS](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-an-apex-domain-and-the-www-subdomain-variant)
 
 Форма заявки проверяет поля локально. Для приёма заявок понадобится канал доставки и актуальная политика обработки данных.

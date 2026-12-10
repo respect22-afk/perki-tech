@@ -11,7 +11,7 @@ if (outputFlag !== undefined && (outputFlag !== '--output' || !outputPath?.trim(
   throw new Error('Использование: node build.mjs [--output <папка>]');
 }
 const output = outputPath ? pathToFileURL(resolve(outputPath) + sep) : root;
-const siteURL = new URL(process.env.SITE_URL ?? 'http://127.0.0.1:8080');
+const siteURL = new URL(process.env.SITE_URL ?? brand.siteURL);
 const localHTTP = siteURL.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(siteURL.hostname);
 if ((!localHTTP && siteURL.protocol !== 'https:') || siteURL.username || siteURL.password || siteURL.search || siteURL.hash) {
   throw new Error('SITE_URL должен содержать адрес сайта HTTPS без логина, пароля, параметров и якоря. HTTP доступен для локальной сборки.');
