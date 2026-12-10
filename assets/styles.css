@@ -143,11 +143,19 @@ button, select { cursor: pointer; }
 .faq-list summary::after { content: "+"; color: var(--accent); font: 700 1.5rem/1 var(--mono); }
 .faq-list details[open] summary::after { content: "−"; }
 .faq-list details p { margin-top: 10px; color: var(--muted); }
-.lead-form { display: grid; gap: 10px; }
-.lead-form > label { font-weight: 700; }
-.lead-form > input, .lead-form textarea { width: 100%; padding: 12px 13px; margin-bottom: 9px; color: var(--ink); background: var(--white); border: 1px solid var(--white); border-radius: 0; }
+.lead-form, .lead-fields { display: grid; gap: 10px; min-width: 0; }
+.lead-fields { border: 0; padding: 0; margin: 0; }
+.lead-fields > label, .lead-pair label { font-weight: 700; }
+.lead-fields :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; padding: 12px 13px; margin-bottom: 9px; color: var(--ink); background: var(--white); border: 1px solid var(--white); border-radius: 0; }
 .lead-form textarea { resize: vertical; }
-.lead-form > input:focus-visible, .lead-form textarea:focus-visible { outline-color: var(--white); }
+.lead-fields :is(input, select, textarea):focus-visible { outline-color: var(--white); }
+.lead-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 10px; }
+.lead-pair label { display: grid; grid-auto-rows: auto auto auto; }
+.lead-pair span { font-size: .8125rem; font-weight: 400; }
+.lead-policies { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.lead-hours { margin-top: 16px; }
+#form-note:empty { display: none; }
+.lead-form .btn:disabled { opacity: .7; cursor: default; }
 .consent { display: flex; align-items: start; gap: 9px; font-size: .875rem; }
 .consent input { margin-top: 4px; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--accent); }
 .form-note { font-size: .875rem; color: var(--light-muted); margin-bottom: 7px; }

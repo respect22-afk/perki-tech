@@ -4,6 +4,7 @@ import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brand, products } from './src/site.mjs';
 import { interfacePreview } from './src/previews.mjs';
+import { leadSchedule } from './src/lead-schedule.mjs';
 
 const root = new URL('./', import.meta.url);
 const [outputFlag, outputPath, ...extraArgs] = process.argv.slice(2);
@@ -20,17 +21,40 @@ const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
 
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const write = (path, content) => writeFile(new URL(path, output), content);
+const leadTemplate = await read('src/lead-form.html');
+const leadConfig = {
+  endpoint: process.env.LEAD_ENDPOINT || '',
+  policy: process.env.LEAD_POLICY_URL || '',
+  consent: process.env.LEAD_CONSENT_URL || '',
+  version: process.env.LEAD_CONSENT_VERSION || '',
+};
+if (Object.values(leadConfig).some(Boolean)) {
+  for (const key of ['endpoint', 'policy', 'consent']) {
+    const url = new URL(leadConfig[key]);
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if ((url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))
+      || url.username || url.password || url.search || url.hash) {
+      throw new Error('Для формы укажите публичные URL с HTTPS. HTTP допустим для локальной проверки.');
+    }
+    leadConfig[key] = url.href;
+  }
+  if (!/^[\w.-]{1,60}$/.test(leadConfig.version) || leadConfig.policy === leadConfig.consent) {
+    throw new Error('Укажите версию согласия и отдельный адрес его текста.');
+  }
+}
 const labFiles = await readdir(new URL('assets/labs/', root));
 const labSheets = labFiles.filter(file => file.endsWith('.css'));
 const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file => `labs/${file}`);
 const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
 const pageAssets = [
   'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
+  'lead-form.mjs', 'lead-shared.mjs',
   ...labSheets.map(file => 'labs/' + file),
 ];
 const revisions = new Map(await Promise.all(pageAssets.map(async (file) => {
   const hash = createHash('sha256').update(await readFile(new URL('assets/' + file, root)));
   if (file === 'labs.js') for (const source of labSources) hash.update('\n').update(source);
+  if (file === 'lead-form.mjs') hash.update(await read('assets/lead-shared.mjs'));
   return [file, hash.digest('hex').slice(0, 10)];
 })));
 const asset = (prefix, file) => `${prefix}assets/${file}?v=${revisions.get(file)}`;
@@ -131,7 +155,7 @@ function innerHeader(home, label, target) {
   </div></header>`;
 }
 
-function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false }) {
+function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false }) {
   const canonical = escapeHTML(siteBase + path);
   const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }, null, 2).replaceAll('<', '\\u003c');
   return `<!doctype html>
@@ -160,6 +184,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   ${labSheets.filter(file => file === lab + '.css').map(file =>
     `<link rel="stylesheet" href="${asset(prefix, 'labs/' + file)}">`).join('\n  ')}
   <script src="${asset(prefix, 'app.js')}" defer></script>
+  ${lead ? `<script type="module" src="${asset(prefix, 'lead-form.mjs')}"></script>` : ''}
   ${lab ? `<script type="module" src="${asset(prefix, 'labs.js')}"></script>` : ''}
   <script type="application/ld+json">${metadata}</script>
 </head>
@@ -169,6 +194,24 @@ ${body}
 </body>
 </html>
 `;
+}
+
+function leadSection(prefix, product) {
+  const options = ['<option value="">Не выбрано</option>', ...products.map(({slug, title}) =>
+    `<option value="${escapeHTML(slug)}"${slug === product?.slug ? ' selected' : ''}>${escapeHTML(title)}</option>`)];
+  const policies = leadConfig.endpoint
+    ? `<a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.consent)}">Текст согласия</a>
+       <a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.policy)}">Политика конфиденциальности</a>`
+    : `<a class="text-link policy-link" href="${prefix}privacy.html">Политика конфиденциальности</a>`;
+  return leadTemplate
+    .replace('{{LEAD_HOURS}}', `Ежедневно, ${leadSchedule.opens}–${leadSchedule.closes} МСК. В рабочее время отвечаем в течение ${leadSchedule.replyMinutes} минут.`)
+    .replace('{{LEAD_ENDPOINT}}', () => escapeHTML(leadConfig.endpoint))
+    .replace('{{LEAD_CONSENT_VERSION}}', escapeHTML(leadConfig.version))
+    .replace('{{LEAD_STATUS}}', leadConfig.endpoint
+      ? 'Для отправки заявки нужен JavaScript.'
+      : 'Онлайн-приём заявок временно недоступен.')
+    .replace('{{LEAD_PRODUCTS}}', options.join('\n            '))
+    .replace('{{LEAD_POLICIES}}', () => policies);
 }
 
 function labShell(product) {
@@ -200,7 +243,7 @@ function productDemo(product) {
 function productPage(product) {
   const home = '../../';
   const path = `/products/${product.slug}/`;
-  const adaptation = home + '?product=' + encodeURIComponent(product.title) + '#contact';
+  const adaptation = '#contact';
   const items = [
     { name: 'Главная', href: home, path: '/' },
     { name: 'Решения', href: home + '#solutions', path: '/#solutions' },
@@ -240,9 +283,10 @@ function productPage(product) {
       <ul class="feature-list">${products.filter((item) => item !== product).map((item) => `<li><a class="text-link" href="../${item.slug}/">${escapeHTML(item.title)}</a></li>`).join('')}</ul>
     </div>
   </section>
+  ${leadSection(home, product)}
 </main>
 ${footer(home, home)}`;
-  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body, lab: product.lab, schema: [
+  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body, lab: product.lab, lead: true, schema: [
     { '@type': 'WebPage', name: product.title, description: product.description, url: siteBase + path, inLanguage: 'ru' },
     breadcrumbSchema(items),
   ] });
@@ -252,7 +296,8 @@ const home = (await read('src/home.html'))
   .replace('{{WORDMARK}}', wordmark('#top'))
   .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
-  .replace('{{SOLUTIONS}}', productCards());
+  .replace('{{SOLUTIONS}}', productCards())
+  .replace('{{LEAD_SECTION}}', () => leadSection(''));
 
 const homePage = page({
   title: `${brand.name} — ${brand.slogan}`,
@@ -260,6 +305,7 @@ const homePage = page({
   path: '/',
   body: home + footer(),
   showcase: true,
+  lead: true,
   schema: [
     { '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan, description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/' },
     { '@type': 'WebSite', name: brand.name, url: siteBase + '/', inLanguage: 'ru', publisher: { '@id': siteBase + '/#studio' } },
@@ -272,9 +318,13 @@ const privacyTitle = 'Политика конфиденциальности';
 const privacyItems = [{ name: 'Главная', href: './', path: '/' }, { name: privacyTitle, path: privacyPath }];
 const privacyPage = page({
   title: `${privacyTitle} — ${brand.name}`,
-  description: 'Как работает демонстрационная форма и какие сведения потребуются для политики конфиденциальности при запуске сайта.',
+  description: 'Политика обработки персональных данных при обращении в PERKI.',
   path: privacyPath,
-  body: innerHeader('./', 'На главную', './') + (await read('src/privacy.html')).replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems)) + footer(),
+  body: innerHeader('./', 'На главную', './') + (await read('src/privacy.html'))
+    .replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems))
+    .replace('{{PRIVACY_TEXT}}', () => leadConfig.policy
+      ? `<p class="intro"><a class="text-link" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`
+      : '<p class="intro">Приём заявок на сайте временно закрыт. В этой версии форма не передаёт контактные данные.</p>') + footer(),
   schema: [{ '@type': 'WebPage', name: privacyTitle, url: siteBase + privacyPath, inLanguage: 'ru' }, breadcrumbSchema(privacyItems)],
 });
 

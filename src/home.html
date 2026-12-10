@@ -137,22 +137,5 @@
     </div>
   </section>
 
-  <section class="section section--dark" id="contact" data-block="contact">
-    <div class="wrap section-grid">
-      <div><p class="kicker">Контакты</p><h2>Обсудим вашу задачу</h2><p class="intro">Опишите процесс, который отнимает время, и результат, к которому хотите прийти.</p></div>
-      <form class="lead-form" id="lead-form" method="post">
-        <p class="form-note" id="form-note" role="status">Деморежим. Доступна локальная проверка полей, отправка заявки отключена.</p>
-        <label for="lead-name">Как к вам обращаться</label>
-        <input id="lead-name" name="name" autocomplete="name" placeholder="Имя" required>
-        <label for="lead-contact">Телефон или email</label>
-        <input id="lead-contact" name="contact" placeholder="+7 (___) ___-__-__ или name@example.com" aria-describedby="lead-contact-error" required>
-        <p class="form-note" id="lead-contact-error" hidden></p>
-        <label for="lead-message">Коротко о задаче</label>
-        <textarea id="lead-message" name="message" rows="3" placeholder="Что хотите упростить или автоматизировать?" required></textarea>
-        <div class="consent"><input id="lead-consent" type="checkbox" required><label for="lead-consent">Согласен на обработку данных для ответа на обращение</label></div>
-        <a class="text-link policy-link" href="privacy.html">Политика конфиденциальности</a>
-        <button class="btn" type="submit" disabled>Проверить заявку</button>
-      </form>
-    </div>
-  </section>
+  {{LEAD_SECTION}}
 </main>

@@ -1,0 +1,38 @@
+  <section class="section section--dark" id="contact" data-block="contact">
+    <div class="wrap section-grid">
+      <div>
+        <p class="kicker">Контакты</p><h2>Обсудим вашу задачу</h2>
+        <p class="intro">Опишите процесс, который отнимает время, и результат, к которому хотите прийти.</p>
+        <p class="form-note lead-hours">{{LEAD_HOURS}}</p>
+      </div>
+      <form class="lead-form" id="lead-form" method="post" data-endpoint="{{LEAD_ENDPOINT}}" data-consent-version="{{LEAD_CONSENT_VERSION}}" aria-busy="false">
+        <p class="form-note" id="form-note" role="status" aria-atomic="true">{{LEAD_STATUS}}</p>
+        <fieldset class="lead-fields" disabled aria-label="Данные заявки">
+          <label for="lead-name">Как к вам обращаться</label>
+          <input id="lead-name" name="name" autocomplete="name" maxlength="90" required>
+          <div class="lead-pair">
+            <label>Компания <span>(необязательно)</span><input name="company" autocomplete="organization" maxlength="120"></label>
+            <label>Город <span>(необязательно)</span><input name="city" autocomplete="address-level2" maxlength="80"></label>
+          </div>
+          <label for="lead-method">Как с вами связаться</label>
+          <select id="lead-method" name="method">
+            <option value="phone">Телефон</option>
+            <option value="email">Электронная почта</option>
+          </select>
+          <label for="lead-contact" id="lead-contact-label">Номер телефона</label>
+          <input id="lead-contact" name="contact" inputmode="tel" autocomplete="tel" maxlength="254" placeholder="+7 (___) ___-__-__" aria-describedby="lead-contact-error" required>
+          <p class="form-note" id="lead-contact-error" hidden></p>
+          <label for="lead-product">Интересующий продукт</label>
+          <select id="lead-product" name="product">
+            {{LEAD_PRODUCTS}}
+          </select>
+          <label for="lead-message">Коротко о задаче</label>
+          <textarea id="lead-message" name="message" rows="3" maxlength="2500" placeholder="Что хотите упростить или автоматизировать?"></textarea>
+          <div hidden><label>Оставьте это поле пустым<input name="website" type="text" autocomplete="off" tabindex="-1"></label></div>
+          <div class="consent"><input id="lead-consent" name="consent" type="checkbox" required><label for="lead-consent">Даю согласие на обработку персональных данных для ответа на заявку</label></div>
+          <div class="lead-policies">{{LEAD_POLICIES}}</div>
+          <button class="btn" type="submit" disabled>Отправить заявку</button>
+        </fieldset>
+      </form>
+    </div>
+  </section>
