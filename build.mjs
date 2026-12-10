@@ -1,0 +1,337 @@
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { brand, products } from './src/site.mjs';
+import { interfacePreview } from './src/previews.mjs';
+
+const root = new URL('./', import.meta.url);
+const [outputFlag, outputPath, ...extraArgs] = process.argv.slice(2);
+if (outputFlag !== undefined && (outputFlag !== '--output' || !outputPath?.trim() || extraArgs.length)) {
+  throw new Error('Использование: node build.mjs [--output <папка>]');
+}
+const output = outputPath ? pathToFileURL(resolve(outputPath) + sep) : root;
+const siteURL = new URL(process.env.SITE_URL ?? 'http://127.0.0.1:8080');
+const localHTTP = siteURL.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(siteURL.hostname);
+if ((!localHTTP && siteURL.protocol !== 'https:') || siteURL.username || siteURL.password || siteURL.search || siteURL.hash) {
+  throw new Error('SITE_URL должен содержать адрес сайта HTTPS без логина, пароля, параметров и якоря. HTTP доступен для локальной сборки.');
+}
+const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
+
+const read = (path) => readFile(new URL(path, root), 'utf8');
+const write = (path, content) => writeFile(new URL(path, output), content);
+const labFiles = await readdir(new URL('assets/labs/', root));
+const labSheets = labFiles.filter(file => file.endsWith('.css'));
+const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file => `labs/${file}`);
+const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
+const pageAssets = [
+  'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
+  ...labSheets.map(file => 'labs/' + file),
+];
+const revisions = new Map(await Promise.all(pageAssets.map(async (file) => {
+  const hash = createHash('sha256').update(await readFile(new URL('assets/' + file, root)));
+  if (file === 'labs.js') for (const source of labSources) hash.update('\n').update(source);
+  return [file, hash.digest('hex').slice(0, 10)];
+})));
+const asset = (prefix, file) => `${prefix}assets/${file}?v=${revisions.get(file)}`;
+
+if (output.href !== root.href) {
+  await mkdir(new URL('assets/labs/', output), { recursive: true });
+  await Promise.all([...pageAssets, ...labScripts, 'labs/land.svg'].map((file) =>
+    copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))));
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
+function wordmark(home) {
+  return `<a class="wordmark" href="${home}" aria-label="${escapeHTML(brand.name)} — главная">${escapeHTML(brand.wordmark)}<span aria-hidden="true">.</span></a>`;
+}
+
+function footer(home = './', prefix = '') {
+  return `<footer class="footer" data-block="footer">
+  <div class="wrap footer__grid">
+    ${wordmark(home)}
+    <p>${escapeHTML(brand.name)}<br>${escapeHTML(brand.slogan)}</p>
+    <nav aria-label="Навигация в подвале">
+      <a href="${home}#solutions">Решения</a>
+      <a href="${home}#services">Возможности</a>
+      <a href="${home}#insights">Материалы</a>
+      <a href="${prefix}privacy.html">Конфиденциальность</a>
+    </nav>
+    <small>© <span id="year">${new Date().getFullYear()}</span> ${escapeHTML(brand.name)}. Информация на сайте не является публичной офертой.</small>
+  </div>
+</footer>`;
+}
+
+function heroShowcase() {
+  const slides = products.filter(product => product.showcase);
+  return `<div class="hero-showcase" data-showcase role="region" aria-label="Витрина продуктов PERKI">
+  <div class="hero-showcase__stage" id="hero-interface">
+    ${slides.map(({ slug, title, preview }, index) => `<article class="hero-showcase__slide" data-showcase-slide data-title="${escapeHTML(title)}"${index ? ' hidden' : ''}>
+      <a class="hero-showcase__screen" href="products/${slug}/" aria-label="${escapeHTML(title)}">${interfacePreview(preview)}</a>
+    </article>`).join('\n    ')}
+  </div>
+  <div class="hero-showcase__controls" data-showcase-controls hidden>
+    <div class="hero-showcase__choices" aria-label="Выбор продукта" role="group">
+      ${slides.map(({ showcase }, index) => `<button type="button" data-showcase-choice aria-pressed="${index === 0}" aria-controls="hero-interface">${escapeHTML(showcase)}</button>`).join('')}
+    </div>
+    <button type="button" data-showcase-motion aria-label="Остановить автоматическую смену">Пауза</button>
+  </div>
+  <p class="hero-showcase__caption" data-showcase-caption><a class="text-link" data-showcase-link href="products/${slides[0].slug}/">${escapeHTML(slides[0].title)}</a><span>Интерфейс демоверсии</span></p>
+  <p class="hero-showcase__status" data-showcase-status aria-live="polite" aria-atomic="true"></p>
+</div>`;
+}
+
+function productCards() {
+  const layouts = [
+    'product-showcase--blue', 'product-showcase--reverse',
+    'product-showcase--dark product-showcase--wide', 'product-showcase--blue product-showcase--split',
+    'product-showcase--reverse product-showcase--kpi', 'product-showcase--dark',
+  ];
+  return products.map(({ slug, category, title, description, benefit, preview }, index) => `<article class="product-showcase ${layouts[index]}" aria-labelledby="product-${slug}" data-product-card>
+  <div class="product-showcase__body">
+    <p class="product-showcase__label"><span class="product-showcase__number">${String(index + 1).padStart(2, '0')}</span><span>${escapeHTML(category)}</span></p>
+    <h3 id="product-${slug}">${escapeHTML(title)}</h3>
+    <div class="product-showcase__info">
+      <p>${escapeHTML(description)}</p>
+      <p class="product-showcase__benefit"><strong>Польза для бизнеса</strong>${escapeHTML(benefit)}</p>
+      <div class="actions">
+        <a class="btn product-showcase__details" href="products/${slug}/" aria-label="Подробнее: ${escapeHTML(title)}">Подробнее</a>
+        <a class="btn product-showcase__demo" href="products/${slug}/#demo" aria-label="Попробовать демо: ${escapeHTML(title)}">Попробовать демо</a>
+      </div>
+    </div>
+  </div>
+  <figure class="product-showcase__visual">${interfacePreview(preview)}<figcaption>Интерфейс демоверсии</figcaption></figure>
+</article>`).join('\n');
+}
+
+function breadcrumbs(items) {
+  return `<nav class="crumbs" aria-label="Хлебные крошки"><ol>${items.map(({ name, href }) =>
+    `<li>${href ? `<a href="${href}">${escapeHTML(name)}</a>` : `<span aria-current="page">${escapeHTML(name)}</span>`}</li>`
+  ).join('')}</ol></nav>`;
+}
+
+function breadcrumbSchema(items) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(({ name, path }, index) => ({
+      '@type': 'ListItem', position: index + 1, name, item: siteBase + path,
+    })),
+  };
+}
+
+function innerHeader(home, label, target) {
+  return `<header class="topbar" data-block="navigation"><div class="wrap topbar__inner topbar__inner--subpage">
+    ${wordmark(home)}
+    <a class="btn" href="${target}">${label}</a>
+  </div></header>`;
+}
+
+function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false }) {
+  const canonical = escapeHTML(siteBase + path);
+  const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }, null, 2).replaceAll('<', '\\u003c');
+  return `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHTML(title)}</title>
+  <meta name="description" content="${escapeHTML(description)}">
+  ${embed ? '<meta name="robots" content="noindex, follow">' : ''}
+  <link rel="canonical" href="${canonical}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="${escapeHTML(brand.name)}">
+  <meta property="og:title" content="${escapeHTML(title)}">
+  <meta property="og:description" content="${escapeHTML(description)}">
+  <meta property="og:url" content="${canonical}">
+  <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="${prefix}assets/theme.css">
+  <link rel="stylesheet" href="${asset(prefix, 'styles.css')}">
+  <link rel="stylesheet" href="${asset(prefix, 'labs.css')}">
+  ${showcase ? `<link rel="stylesheet" href="${asset(prefix, 'interface-preview.css')}">
+  <link rel="stylesheet" href="${asset(prefix, 'product-showcase.css')}">
+  <link rel="stylesheet" href="${asset(prefix, 'hero-showcase.css')}">
+  <script src="${asset(prefix, 'showcase.js')}" defer></script>` : ''}
+  ${labSheets.filter(file => file === lab + '.css').map(file =>
+    `<link rel="stylesheet" href="${asset(prefix, 'labs/' + file)}">`).join('\n  ')}
+  <script src="${asset(prefix, 'app.js')}" defer></script>
+  ${lab ? `<script type="module" src="${asset(prefix, 'labs.js')}"></script>` : ''}
+  <script type="application/ld+json">${metadata}</script>
+</head>
+<body id="top"${embed ? ' class="lab-embed"' : ''}>
+<a href="#main" class="skip-link">К содержанию</a>
+${body}
+</body>
+</html>
+`;
+}
+
+function labShell(product) {
+  const lab = escapeHTML(product.lab);
+  return `<div class="lab-shell">
+    <div class="lab-shell__bar"><span class="demo-wordmark">${escapeHTML(brand.wordmark)}<span>.</span></span><p>${escapeHTML(product.title)}</p><strong>Демо</strong></div>
+    <div class="lab-shell__body lab-${lab}" data-lab="${lab}" data-lab-live data-initial="${escapeHTML(product.variant || '')}">
+      <p>Интерфейс загружается.</p>
+      <noscript><p>Для интерактивного интерфейса нужен JavaScript. Описание продукта доступно на странице.</p></noscript>
+    </div>
+  </div>`;
+}
+
+function productDemo(product) {
+  return `<section class="section section--blue" id="demo" data-block="product-demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="section-heading">
+        <h2 id="demo-title">Демо в браузере</h2>
+        <div class="product-demo__guide">
+          <p class="intro">${escapeHTML(product.demoGuide)}</p>
+          <p class="lab-note">Данные вымышлены. Кнопка «Сбросить демо» возвращает исходные данные.</p>
+        </div>
+      </div>
+      ${labShell(product)}
+    </div>
+  </section>`;
+}
+
+function productPage(product) {
+  const home = '../../';
+  const path = `/products/${product.slug}/`;
+  const adaptation = home + '?product=' + encodeURIComponent(product.title) + '#contact';
+  const items = [
+    { name: 'Главная', href: home, path: '/' },
+    { name: 'Решения', href: home + '#solutions', path: '/#solutions' },
+    { name: product.title, path },
+  ];
+  const body = `${innerHeader(home, 'Обсудить адаптацию', adaptation)}
+<main id="main">
+  <section class="section inner-hero" data-block="product-intro">
+    <div class="wrap">
+      ${breadcrumbs(items)}
+      <p class="kicker">${escapeHTML(product.category)}</p>
+      <h1>${escapeHTML(product.title)}</h1>
+      <div class="section-heading">
+        <p class="intro">${escapeHTML(product.description)}</p>
+        <div class="actions"><a class="btn" href="#demo">Попробовать демо</a><a class="text-link" href="${adaptation}">Заказать адаптацию</a></div>
+      </div>
+    </div>
+  </section>
+  ${productDemo(product)}
+  <section class="section" id="scenario" data-block="product-features">
+    <div class="wrap section-grid">
+      <div>
+        <p class="kicker">Изучить</p><h2>Бизнес-задача</h2>
+        <p class="intro">${escapeHTML(product.task)}</p>
+        <div class="product-notes"><h3>Сценарий применения</h3><p class="intro">${escapeHTML(product.scenario)}</p></div>
+      </div>
+      <div>
+        <h3>Возможности продукта</h3>
+        <ul class="feature-list">${product.features.map((feature) => `<li>${escapeHTML(feature)}</li>`).join('')}</ul>
+        <div class="faq-list product-notes">${product.notes.map(([question, answer]) => `<details><summary>${escapeHTML(question)}</summary><p>${escapeHTML(answer)}</p></details>`).join('')}</div>
+      </div>
+    </div>
+  </section>
+  <section class="section section--dark" data-block="product-links">
+    <div class="wrap section-grid">
+      <h2>Другие решения</h2>
+      <ul class="feature-list">${products.filter((item) => item !== product).map((item) => `<li><a class="text-link" href="../${item.slug}/">${escapeHTML(item.title)}</a></li>`).join('')}</ul>
+    </div>
+  </section>
+</main>
+${footer(home, home)}`;
+  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body, lab: product.lab, schema: [
+    { '@type': 'WebPage', name: product.title, description: product.description, url: siteBase + path, inLanguage: 'ru' },
+    breadcrumbSchema(items),
+  ] });
+}
+
+const home = (await read('src/home.html'))
+  .replace('{{WORDMARK}}', wordmark('#top'))
+  .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
+  .replace('{{HERO_SHOWCASE}}', heroShowcase())
+  .replace('{{SOLUTIONS}}', productCards());
+
+const homePage = page({
+  title: `${brand.name} — ${brand.slogan}`,
+  description: 'Студия цифровых решений для бизнеса. Автоматизация процессов, веб-приложения, управленческие системы, аналитика и бизнес-калькуляторы.',
+  path: '/',
+  body: home + footer(),
+  showcase: true,
+  schema: [
+    { '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan, description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/' },
+    { '@type': 'WebSite', name: brand.name, url: siteBase + '/', inLanguage: 'ru', publisher: { '@id': siteBase + '/#studio' } },
+    { '@type': 'ItemList', name: 'Цифровые решения', itemListElement: products.map(({ slug, title }, index) => ({ '@type': 'ListItem', position: index + 1, name: title, url: `${siteBase}/products/${slug}/` })) },
+  ],
+});
+
+const privacyPath = '/privacy.html';
+const privacyTitle = 'Политика конфиденциальности';
+const privacyItems = [{ name: 'Главная', href: './', path: '/' }, { name: privacyTitle, path: privacyPath }];
+const privacyPage = page({
+  title: `${privacyTitle} — ${brand.name}`,
+  description: 'Как работает демонстрационная форма и какие сведения потребуются для политики конфиденциальности при запуске сайта.',
+  path: privacyPath,
+  body: innerHeader('./', 'На главную', './') + (await read('src/privacy.html')).replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems)) + footer(),
+  schema: [{ '@type': 'WebPage', name: privacyTitle, url: siteBase + privacyPath, inLanguage: 'ru' }, breadcrumbSchema(privacyItems)],
+});
+
+const theme = `/* Сгенерировано из src/site.mjs командой node build.mjs. */
+:root {
+  --white: ${brand.palette.white};
+  --ink: ${brand.palette.ink};
+  --accent: ${brand.palette.accent};
+}
+`;
+await write('index.html', homePage);
+await write('privacy.html', privacyPage);
+await write('assets/theme.css', theme);
+await write('assets/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${brand.palette.ink}" d="M0 0h64v64H0z"/><text x="12" y="46" fill="${brand.palette.white}" font-family="Arial,sans-serif" font-weight="700" font-size="46">${escapeHTML(brand.wordmark[0])}</text><path fill="${brand.palette.accent}" d="M45 37h10v10H45z"/></svg>\n`);
+
+async function writeDemo(product, slug = product.slug) {
+  const directory = `products/${product.slug}/`;
+  const embedDirectory = `demos/${slug}/`;
+  await mkdir(new URL(embedDirectory, output), { recursive: true });
+  await write(embedDirectory + 'index.html', page({
+    title: `Демо: ${product.title} — ${brand.name}`,
+    description: product.description,
+    path: '/' + directory,
+    body: `<main id="main"><h1 class="skip-link">${escapeHTML(product.title)}</h1>${labShell(product)}</main>`,
+    prefix: '../../',
+    schema: [{ '@type': 'WebPage', name: product.title, url: siteBase + '/' + directory, inLanguage: 'ru' }],
+    lab: product.lab,
+    embed: true,
+  }));
+}
+
+for (const product of products) {
+  const directory = `products/${product.slug}/`;
+  await mkdir(new URL(directory, output), { recursive: true });
+  await write(directory + 'index.html', productPage(product));
+  await writeDemo(product);
+}
+
+const serviceProduct = products.find(product => product.slug === 'service-map');
+const legacyTarget = '../service-map/?view=board#demo';
+await mkdir(new URL('products/project-map/', output), { recursive: true });
+await write('products/project-map/index.html', `<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, follow"><meta http-equiv="refresh" content="0;url=${legacyTarget}">
+<link rel="canonical" href="${escapeHTML(siteBase)}/products/service-map/">
+<title>Карта объектов и график сервиса — ${escapeHTML(brand.name)}</title>
+</head><body><main><p>План-график доступен на странице <a href="${legacyTarget}">Карты объектов и графика сервиса</a>.</p></main></body></html>
+`);
+await writeDemo({ ...serviceProduct, variant: 'board' }, 'project-map');
+
+const paths = ['/', ...products.map(({ slug }) => `/products/${slug}/`), privacyPath];
+await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map((path) => `  <url><loc>${escapeHTML(siteBase + path)}</loc></url>`).join('\n')}
+</urlset>
+`);
+await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${siteBase}/sitemap.xml\n`);
+
+console.log(`Собрано страниц: ${paths.length}`);

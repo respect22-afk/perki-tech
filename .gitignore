@@ -1,0 +1,14 @@
+/index.html
+/privacy.html
+/products/
+/demos/
+/robots.txt
+/sitemap.xml
+/assets/theme.css
+/assets/favicon.svg
+/dist/
+node_modules/
+.env
+.env.*
+*.key
+*.pem

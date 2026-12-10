@@ -1,0 +1,203 @@
+.lab-sales {
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--ink, #101010);
+  background: var(--white, #fff);
+  --sales-tint: color-mix(in srgb, var(--accent, #0047ff) 5%, var(--white, #fff));
+  --sales-edge: var(--line, #d6d6d6);
+  --sales-space: clamp(16px, 3cqw, 34px);
+}
+
+.lab-sales .sales-frame { border: 1px solid var(--ink, #101010); }
+.lab-sales .sales-toolbar,
+.lab-sales .sales-heading,
+.lab-sales .sales-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.lab-sales .sales-toolbar {
+  padding: clamp(14px, 2cqw, 22px) var(--sales-space);
+  background: var(--ink, #101010);
+  color: var(--white, #fff);
+}
+
+.lab-sales .sales-eyebrow,
+.lab-sales .sales-footer,
+.lab-sales .sales-count {
+  font: 700 .8125rem/1.35 var(--mono, monospace);
+  letter-spacing: .035em;
+}
+
+.lab-sales .sales-eyebrow { color: var(--accent, #0047ff); }
+.lab-sales .sales-toolbar .sales-eyebrow { color: var(--white, #fff); opacity: .8; }
+.lab-sales .sales-title { margin-top: 5px; font-size: clamp(1.05rem, 3cqw, 1.65rem); line-height: 1.1; font-weight: 700; }
+.lab-sales .sales-footer { padding: 12px var(--sales-space); border-top: 1px solid var(--sales-edge); color: var(--muted, #454545); }
+.lab-sales .sales-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--ink, #101010);
+}
+
+.lab-sales .sales-tabs button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: var(--white, #fff);
+  color: var(--ink, #101010);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.lab-sales .sales-tabs button[aria-pressed="true"] { border-color: var(--accent, #0047ff); color: var(--accent, #0047ff); }
+.lab-sales .sales-tabs button:hover { background: var(--sales-tint); }
+.lab-sales .sales-tabs button:focus-visible { outline-offset: -4px; }
+.lab-sales .sales-section { padding: var(--sales-space); }
+.lab-sales .sales-heading { margin-bottom: 15px; align-items: end; }
+.lab-sales .sales-heading h3 {
+  margin-top: 5px;
+  color: var(--ink, #101010);
+  font-size: clamp(1.42rem, 4cqw, 2.45rem);
+  line-height: 1.05;
+  letter-spacing: -.038em;
+}
+
+.lab-sales .sales-copy { margin-bottom: 18px; color: var(--muted, #454545); }
+.lab-sales .sales-count { display: inline-flex; padding: 6px 9px; border: 1px solid var(--accent, #0047ff); color: var(--accent, #0047ff); }
+.lab-sales .sales-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: start; }
+.lab-sales .sales-fields--filters { margin-bottom: 20px; }
+.lab-sales .sales-field { display: grid; min-width: 0; gap: 6px; font-size: .875rem; line-height: 1.35; font-weight: 700; }
+.lab-sales .sales-field input,
+.lab-sales .sales-field select,
+.lab-sales .sales-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--sales-edge);
+  border-radius: 0;
+  color: var(--ink, #101010);
+  background: var(--white, #fff);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.lab-sales .sales-field select { padding-right: 22px; }
+.lab-sales .sales-field textarea { resize: vertical; }
+.lab-sales .sales-field input:invalid:not(:focus) { border-color: var(--ink, #101010); }
+.lab-sales .sales-scroll { max-width: 100%; overflow-x: auto; }
+.lab-sales .sales-table { width: 100%; min-width: 600px; border-collapse: collapse; text-align: left; }
+.lab-sales .sales-table th,
+.lab-sales .sales-table td { padding: 12px 11px; border-top: 1px solid var(--sales-edge); vertical-align: middle; }
+.lab-sales .sales-table th { font-size: .875rem; color: var(--muted, #454545); }
+.lab-sales .sales-table strong { display: block; font-size: .96rem; line-height: 1.3; }
+.lab-sales .sales-table small { display: block; margin: 4px 0; font-size: .8125rem; color: var(--muted, #454545); }
+.lab-sales .sales-note { margin: 15px 0; padding: 12px 14px; border-left: 2px solid var(--accent, #0047ff); background: var(--sales-tint); font-size: .875rem; color: var(--ink, #101010); }
+.lab-sales .sales-error { border-color: var(--ink, #101010); font-weight: 700; }
+.lab-sales .sales-actions { justify-content: flex-start; margin-top: 15px; }
+.lab-sales .sales-main, .lab-sales .sales-quiet { min-height: 44px; padding: 8px 13px; font-size: .875rem; line-height: 1.25; font-weight: 700; }
+.lab-sales .sales-main { border: 1px solid var(--accent, #0047ff); background: var(--accent, #0047ff); color: var(--white, #fff); }
+.lab-sales .sales-main:hover { border-color: var(--ink, #101010); background: var(--ink, #101010); }
+.lab-sales .sales-quiet { border: 1px solid var(--sales-edge); background: var(--white, #fff); color: var(--ink, #101010); }
+.lab-sales .sales-quiet:hover { border-color: var(--accent, #0047ff); color: var(--accent, #0047ff); }
+.lab-sales .sales-toolbar .sales-quiet { background: var(--ink, #101010); border-color: var(--white, #fff); color: var(--white, #fff); }
+.lab-sales .sales-toolbar .sales-quiet:hover { background: var(--white, #fff); color: var(--ink, #101010); }
+.lab-sales button:disabled { opacity: .5; cursor: default; }
+.lab-sales .sales-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 20px; margin: 18px 0; }
+.lab-sales .sales-check {
+  display: flex;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sales-edge);
+  cursor: pointer;
+}
+
+.lab-sales .sales-check input { flex: 0 0 18px; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent, #0047ff); }
+.lab-sales .sales-check small { display: block; margin-top: 3px; font-size: .875rem; color: var(--muted, #454545); }
+.lab-sales .sales-notes { max-width: 54ch; margin-bottom: 18px; }
+.lab-sales .sales-workspace { display: grid; gap: 16px; }
+.lab-sales .sales-results {
+  min-width: 0;
+  padding: clamp(16px, 2cqw, 24px);
+  background: var(--accent, #0047ff);
+  color: var(--white, #fff);
+}
+
+.lab-sales .sales-results-label { font-weight: 700; font-size: .875rem; }
+.lab-sales .sales-total { display: block; margin-top: 7px; color: inherit; font-size: clamp(1.8rem, 5cqw, 3.2rem); line-height: 1; letter-spacing: -.045em; overflow-wrap: anywhere; font-weight: 700; }
+.lab-sales .sales-result-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 98px), 1fr)); gap: 8px 12px; margin: 18px 0 0; }
+.lab-sales .sales-result-list div { min-width: 0; padding: 5px 0; border-top: 1px solid color-mix(in srgb, var(--white, #fff) 60%, transparent); }
+.lab-sales .sales-result-list dt,
+.lab-sales .sales-snapshot dt,
+.lab-sales .sales-preview-inputs dt { font-size: .8125rem; line-height: 1.25; }
+.lab-sales .sales-result-list dd,
+.lab-sales .sales-snapshot dd,
+.lab-sales .sales-preview-inputs dd { margin: 5px 0 0; font-weight: 700; }
+.lab-sales .sales-result-list output { color: inherit; overflow-wrap: anywhere; }
+.lab-sales .sales-snapshot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 10px; margin: 0; }
+.lab-sales .sales-snapshot div { min-width: 0; padding: 10px 12px; border: 1px solid var(--sales-edge); overflow-wrap: anywhere; }
+.lab-sales .sales-commercial { margin-bottom: 20px; padding: 14px; border: 1px solid var(--sales-edge); background: var(--sales-tint); }
+.lab-sales .sales-commercial h4, .lab-sales .sales-operational h4 { margin: 0 0 12px; font-size: 1rem; }
+.lab-sales .sales-dialog {
+  box-sizing: border-box;
+  width: min(680px, calc(100% - 24px));
+  max-height: 85dvh;
+  padding: clamp(16px, 3vw, 26px);
+  overflow: auto;
+  border: 1px solid var(--ink, #101010);
+  color: var(--ink, #101010);
+  background: var(--white, #fff);
+}
+.lab-sales .sales-dialog::backdrop { background: rgb(16 16 16 / .55); }
+.lab-sales .sales-dialog h4 { margin: 0 0 10px; font-size: 1.35rem; }
+.lab-sales .sales-dialog .sales-actions { gap: 8px; }
+.lab-sales .sales-comparison { margin-top: 16px; }
+.lab-sales .sales-comparison table { min-width: 360px; }
+.lab-sales .sales-comparison tr[data-manual] { background: var(--sales-tint); }
+.lab-sales .sales-comparison small { display: block; color: var(--muted, #454545); }
+
+.lab-sales.sales-preview .sales-section { padding: clamp(12px, 3cqw, 20px); }
+.lab-sales.sales-preview .sales-heading h3 { font-size: clamp(1rem, 4.5cqw, 1.45rem); }
+.lab-sales.sales-preview .sales-heading { margin-bottom: 10px; gap: 8px; }
+.lab-sales.sales-preview .sales-eyebrow,
+.lab-sales.sales-preview .sales-count { font-size: .75rem; }
+.lab-sales.sales-preview .sales-table { min-width: 0; font-size: .8125rem; }
+.lab-sales.sales-preview .sales-table th,
+.lab-sales.sales-preview .sales-table td { padding: 6px 5px; }
+.lab-sales.sales-preview .sales-table th,
+.lab-sales.sales-preview .sales-table strong,
+.lab-sales.sales-preview .sales-table small { font-size: .75rem; }
+.lab-sales .sales-preview-estimate { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.lab-sales .sales-preview-inputs { display: grid; gap: 6px; margin: 0; }
+.lab-sales .sales-preview-inputs div { border-top: 1px solid var(--sales-edge); padding: 5px 0 0; }
+.lab-sales .sales-preview-inputs dt { color: var(--muted, #454545); }
+.lab-sales .sales-preview-inputs dd { margin-top: 2px; font-size: .9rem; }
+.lab-sales .sales-results--preview { display: grid; align-content: center; padding: clamp(9px, 3cqw, 18px); }
+.lab-sales .sales-results--preview .sales-total { font-size: clamp(1.2rem, 5.7cqw, 2.3rem); }
+
+@container (min-width: 620px) {
+  .lab-sales .sales-workspace { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start; }
+}
+
+@container (max-width: 400px) {
+  .lab-sales .sales-tabs button { font-size: .8125rem; }
+  .lab-sales .sales-quiet { white-space: normal; }
+  .lab-sales:not(.sales-preview) .sales-table { display: block; min-width: 0; }
+  .lab-sales:not(.sales-preview) .sales-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
+  .lab-sales:not(.sales-preview) .sales-table tbody { display: block; }
+  .lab-sales:not(.sales-preview) .sales-table tr { display: grid; padding: 10px 0; border-top: 1px solid var(--sales-edge); }
+  .lab-sales:not(.sales-preview) .sales-table td { display: block; padding: 4px 0; border: 0; }
+  .lab-sales:not(.sales-preview) .sales-table td[data-sales-column]::before { content: attr(data-sales-column); display: block; font-size: .8125rem; color: var(--muted, #454545); }
+  .lab-sales.sales-preview .sales-table th,
+  .lab-sales.sales-preview .sales-table td { padding-inline: 3px; }
+}
