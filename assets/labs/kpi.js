@@ -145,12 +145,12 @@ export function mount(root, { preview = false, variant = 'employee' } = {}) {
       <div class="lab-tabs" aria-label="Режим калькулятора" role="group">
         ${Object.entries(roleLabels).map(([name, label]) => `<button class="lab-button" type="button" data-kpi-role="${name}" aria-pressed="${role === name}">${label}</button>`).join('')}
       </div>
-      <button class="lab-button" type="button" data-kpi-reset>Сбросить демо</button>
+      <button class="lab-button lab-button--action" type="button" data-kpi-reset>Сбросить демо</button>
     </div>
     <div class="lab-kpi-confirm" data-kpi-confirm hidden role="group" aria-label="Подтверждение сброса">
       <p>Сброс вернёт исходные значения всех полей.</p>
       <div class="lab-tabs"><button class="lab-button" type="button" data-kpi-cancel>Отмена</button>
-      <button class="lab-button lab-button--primary" type="button" data-kpi-apply>Сбросить значения</button></div>
+      <button class="lab-button lab-button--action lab-button--danger" type="button" data-kpi-apply>Сбросить значения</button></div>
     </div>
     <div class="lab-kpi-content">
       <div class="lab-kpi-inputs">

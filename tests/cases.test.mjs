@@ -37,10 +37,11 @@ test('Кейсы: у каждого материала есть карточка
     assert.ok(html.includes(`data-lab="${products.find(item => item.slug === product).lab}" data-lab-live`), slug);
     assert.match(html, /<script type="module" src="\.\.\/\.\.\/assets\/labs\.js\?v=/, slug);
     assert.match(html, /Кейсы основаны на опыте основателя PERKI\. Данные компаний обезличены\./, slug);
-    assert.match(html, /09:00–22:00 по Барнаулу/, slug);
-    assert.doesNotMatch(html, /id="lead-form"/, slug);
-    const mailto = html.match(/href="(mailto:hello@perki\.tech\?subject=[^"]+)"/);
-    assert.equal(new URL(mailto[1]).searchParams.get('subject'), `Похожая задача PERKI — ${study.cardTitle}`);
+    assert.match(html, /Ежедневно с 05:00 до 18:00 МСК<\/p>/, slug);
+    assert.match(html, /data-email-address>hello@perki\.tech/, slug);
+    assert.match(html, /data-copy-email/, slug);
+    assert.match(html, /data-lead-unavailable/, slug);
+    assert.doesNotMatch(html, /id="lead-form"|mailto:|09:00–22:00/, slug);
     const others = html.slice(html.indexOf('data-block="other-cases"'), html.indexOf('<footer'));
     assert.deepEqual([...others.matchAll(/href="\.\.\/\.\.\/cases\/([^/"#]+)\//g)].map(([, name]) => name),
       caseStudies.filter(item => item !== study).map(item => item.slug), slug);

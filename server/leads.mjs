@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
-import { leadLimits, utmKeys, validContact, contactMethods } from '../assets/lead-shared.mjs';
+import { leadLimits, utmKeys, validContact, contactMethods, contactErrors } from '../assets/lead-shared.mjs';
 import { leadSchedule } from '../src/lead-schedule.mjs';
 import { products } from '../src/site.mjs';
 
@@ -19,9 +19,12 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', {
 
 export function replyMessage(date) {
   const time = clockFormat.format(date);
-  if (time >= leadSchedule.closes) return `Спасибо! Ваша заявка принята. Мы свяжемся с вами завтра после ${leadSchedule.opens} по московскому времени`;
-  if (time < leadSchedule.opens) return `Спасибо! Ваша заявка принята. Мы свяжемся с вами сегодня после ${leadSchedule.opens} по московскому времени`;
-  return `Спасибо! Ваша заявка принята. Мы свяжемся с вами в течение ${leadSchedule.replyMinutes} минут удобным для вас способом`;
+  const reply = time >= leadSchedule.closes
+    ? `Ответим завтра после ${leadSchedule.opens} МСК.`
+    : time < leadSchedule.opens
+      ? `Ответим сегодня после ${leadSchedule.opens} МСК.`
+      : `Ответим в течение ${leadSchedule.replyMinutes} минут.`;
+  return `Спасибо! Ваша заявка получена. ${reply}`;
 }
 
 class LeadError extends Error {
@@ -49,46 +52,61 @@ function parseLead(body, origin, consentVersion) {
   }
   const name = bounded(body.name, leadLimits.name, 'Имя');
   if (!name) throw new LeadError('Укажите имя.');
-  if (!validContact(body.method, body.contact)) {
-    throw new LeadError('Укажите телефон с кодом или корректный email согласно выбранному способу связи.');
-  }
+  const company = bounded(body.company ?? '', leadLimits.company, 'Название компании');
+  const message = bounded(body.message, leadLimits.message, 'Описание задачи', true);
+  if (!message) throw new LeadError('Опишите задачу.');
   if (body.product !== '' && !productTitles.has(body.product)) throw new LeadError('Выберите продукт из списка.');
   let page;
-  let source = '';
   try {
     const url = new URL(bounded(body.page, 2048, 'Страница'));
     if (url.origin !== origin || url.username || url.password) throw new Error();
     page = url.origin + url.pathname;
-    if (body.source) {
-      const ref = new URL(bounded(body.source, 255, 'Источник'));
-      if (['http:', 'https:'].includes(ref.protocol) && !ref.username && !ref.password) source = ref.origin;
-    }
   } catch {
     throw new LeadError('Не удалось определить страницу отправки.');
+  }
+  if ('phone' in body || 'email' in body) {
+    const phone = bounded(body.phone === undefined ? '' : body.phone, leadLimits.contact, 'Телефон');
+    const email = bounded(body.email === undefined ? '' : body.email, leadLimits.contact, 'Электронная почта');
+    const [error] = Object.values(contactErrors(phone, email));
+    if (error) throw new LeadError(error);
+    return { name, company, phone, email, product: body.product, message, consentVersion, page };
+  }
+
+  // Keep the legacy payload shape so an existing request ID can still be retried.
+  if (!validContact(body.method, body.contact)) throw new LeadError('Укажите телефон или электронную почту.');
+  let source = '';
+  if (body.source) {
+    try {
+      const ref = new URL(bounded(body.source, 255, 'Источник'));
+      if (['http:', 'https:'].includes(ref.protocol) && !ref.username && !ref.password) source = ref.origin;
+    } catch { throw new LeadError('Не удалось определить источник отправки.'); }
   }
   const utm = Object.fromEntries(utmKeys.flatMap(key => {
     const value = bounded(body.utm?.[key] ?? '', leadLimits.utm, key);
     return value ? [[key, value]] : [];
   }));
-  return { name, company: bounded(body.company, leadLimits.company, 'Компания'), city: bounded(body.city, leadLimits.city, 'Город'),
-    method: body.method, contact: body.contact.trim(), product: body.product, message: bounded(body.message, leadLimits.message, 'Описание задачи', true),
+  return { name, company, city: bounded(body.city, leadLimits.city, 'Город'),
+    method: body.method, contact: body.contact.trim(), product: body.product, message,
     consentVersion, page, source, utm };
 }
 
 export function leadEmail(lead, id, occurred, from, to) {
   const title = productTitles.get(lead.product) ?? 'Общее обращение';
+  const legacy = 'method' in lead;
+  const email = legacy ? lead.method === 'email' && lead.contact : lead.email;
   return {
-    from, to, replyTo: lead.method === 'email' ? { address: lead.contact, name: '' } : undefined,
+    from, to, replyTo: email ? { address: email, name: '' } : undefined,
     subject: `PERKI | Новая заявка | ${title}`,
     messageId: `<${id}@perki.tech>`,
     date: occurred,
     text: [
       `Номер заявки: ${id}`, `Поступила: ${dateFormat.format(occurred)} МСК`,
-      `Имя: ${lead.name}`, `Компания: ${lead.company || '—'}`, `Город: ${lead.city || '—'}`,
-      `Способ связи: ${contactMethods[lead.method]}`, `Контакт: ${lead.contact}`,
-      `Продукт: ${title}`, `Описание задачи:\n${lead.message || '—'}`, `Страница: ${lead.page}`,
-      `Источник: ${lead.source || 'Прямой или неизвестный'}`,
-      ...Object.entries(lead.utm).map(([key, value]) => `${key}: ${value}`),
+      `Имя: ${lead.name}`, `Компания: ${lead.company || '—'}`,
+      ...(legacy ? [`Город: ${lead.city || '—'}`, `Способ связи: ${contactMethods[lead.method]}`, `Контакт: ${lead.contact}`]
+        : [`Телефон: ${lead.phone || '—'}`, `Электронная почта: ${lead.email || '—'}`]),
+      `Продукт: ${title}`, `Описание задачи:\n${lead.message}`, `Страница: ${lead.page}`,
+      ...(legacy ? [`Источник: ${lead.source || 'Прямой или неизвестный'}`,
+        ...Object.entries(lead.utm || {}).map(([key, value]) => `${key}: ${value}`)] : []),
     ].join('\n'),
   };
 }
@@ -190,7 +208,7 @@ export function createLeadServer({
       const digest = createHash('sha256').update(payload).digest('hex');
       const claimed = insert.run(id, digest, time, time, payload).changes === 1;
       const row = select.get(id);
-      const receipt = () => ({ ok: true, id, message: replyMessage(new Date(row.received)) });
+      const receipt = () => ({ ok: true, id, message: replyMessage(now()) });
       if (row.digest !== digest) return send(409, { message: 'Номер заявки уже связан с другими данными. Обновите страницу.' });
       if (row.state === 'sent') return send(200, receipt());
       const inReview = 'Отправка требует проверки. Сохраните номер заявки ' + id + ' для обращения в PERKI.';

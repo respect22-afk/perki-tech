@@ -78,7 +78,42 @@ function initCaseDemo() {
   openFromHash();
 }
 
+function initEmailCopy() {
+  for (const contact of document.querySelectorAll('[data-email-copy]')) {
+    const address = contact.querySelector('[data-email-address]');
+    const button = contact.querySelector('[data-copy-email]');
+    const status = contact.querySelector('[data-copy-status]');
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(address.textContent);
+        status.textContent = 'Адрес скопирован.';
+        return;
+      } catch {
+        // Clipboard API can be unavailable on HTTP or blocked by the browser.
+      }
+
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(address);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try {
+        if (document.execCommand('copy')) {
+          selection.removeAllRanges();
+          status.textContent = 'Адрес скопирован.';
+          return;
+        }
+      } catch {
+        // The address stays selected for manual copying.
+      }
+      status.textContent = 'Адрес выделен. Скопируйте его с клавиатуры или через меню.';
+    });
+  }
+}
+
 initMenu();
 initCalculator();
 initContactStatus();
 initCaseDemo();
+initEmailCopy();

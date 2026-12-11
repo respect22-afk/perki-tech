@@ -186,7 +186,7 @@ function card(project, { board = false, preview = false } = {}) {
     </dl>
     ${preview ? '' : `<div class="service-card__actions">
       <button type="button" class="lab-button" data-service-action="edit" data-id="${escapeHTML(project.id)}" aria-label="Открыть объект: ${escapeHTML(project.title)}">Открыть</button>
-      <button type="button" class="lab-button" data-service-action="move" data-id="${escapeHTML(project.id)}" aria-label="Перенести объект: ${escapeHTML(project.title)}">Перенести</button>
+      <button type="button" class="lab-button lab-button--action" data-service-action="move" data-id="${escapeHTML(project.id)}" aria-label="Перенести объект: ${escapeHTML(project.title)}">Перенести</button>
     </div>`}
   </article>`;
 }
@@ -236,7 +236,7 @@ function boardView(projects, { year, preview, focusMonth }) {
     return `<section class="service-month" data-month="${index}" aria-label="${month}">
       <header class="service-month__head">
         <div><h4>${month}</h4><p>Стартуют: ${starts.length}${carry.length ? ` · Продолжаются: ${carry.length}` : ''}</p></div>
-        ${preview ? '' : `<button type="button" class="lab-button" data-service-action="create" data-month="${index}" aria-label="Добавить объект: ${month}">+</button>`}
+        ${preview ? '' : `<button type="button" class="lab-button lab-button--action" data-service-action="create" data-month="${index}" aria-label="Добавить объект: ${month}">+</button>`}
       </header>
       <div class="service-month__cards">
         ${starts.map((project) => card(project, { board: true, preview })).join('')}
@@ -292,7 +292,7 @@ function editorMarkup(item) {
     </div>
     <div class="service-dialog__foot">
       <p class="service-form-error" role="alert"></p>
-      <button type="submit" class="lab-button lab-button--primary">Сохранить объект</button>
+      <button type="submit" class="lab-button lab-button--action">Сохранить объект</button>
     </div>
   </form>`;
 }
@@ -311,7 +311,7 @@ function moveMarkup(item, year) {
     </div>
     <div class="service-dialog__foot">
       <p class="service-form-error" role="alert"></p>
-      <button type="submit" class="lab-button lab-button--primary">Перенести</button>
+      <button type="submit" class="lab-button lab-button--action">Перенести</button>
     </div>
   </form>`;
 }
@@ -322,7 +322,7 @@ function confirmMarkup({ title, message, label }) {
     <div class="service-dialog__body"><p>${escapeHTML(message)}</p></div>
     <div class="service-dialog__foot">
       <button type="submit" class="lab-button" value="cancel" autofocus>Отмена</button>
-      <button type="submit" class="lab-button lab-button--primary" value="confirm">${escapeHTML(label)}</button>
+      <button type="submit" class="lab-button lab-button--action lab-button--danger" value="confirm">${escapeHTML(label)}</button>
     </div>
   </form>`;
 }
@@ -364,7 +364,7 @@ export function mount(root, { preview = false, variant } = {}) {
       <div><p>PERKI / СЕРВИС</p><strong>Карта объектов и график сервиса</strong></div>
       <div class="service-app__head-actions">
         <span>Демо</span>
-        ${preview ? '' : '<button type="button" class="lab-button lab-button--primary" data-service-action="create">Добавить объект</button>'}
+        ${preview ? '' : '<button type="button" class="lab-button lab-button--action" data-service-action="create">Добавить объект</button>'}
       </div>
     </header>
     <div class="service-app__body">
@@ -393,9 +393,9 @@ export function mount(root, { preview = false, variant } = {}) {
       <div class="service-view"></div>
       ${preview ? '' : `<div class="service-footer">
         <div class="service-footer__actions">
-          <button type="button" class="lab-button" data-service-action="export">Выгрузить JSON</button>
-          <button type="button" class="lab-button" data-service-action="import">Загрузить демо-JSON</button>
-          <button type="button" class="lab-button" data-service-action="reset">Сбросить демо</button>
+          <button type="button" class="lab-button lab-button--action" data-service-action="export">Выгрузить JSON</button>
+          <button type="button" class="lab-button lab-button--action" data-service-action="import">Загрузить демо-JSON</button>
+          <button type="button" class="lab-button lab-button--action" data-service-action="reset">Сбросить демо</button>
           <input type="file" accept=".json,application/json" data-service-field="import" aria-label="Файл демо-объектов" hidden>
         </div>
         <p class="lab-note">Выгрузите JSON, чтобы сохранить набор объектов. При загрузке другого файла текущий набор заменится. Перезагрузка страницы вернёт исходные данные.</p>

@@ -102,6 +102,6 @@ node build.mjs --output dist
 
 После проверки DNS и выпуска сертификата включите **Enforce HTTPS**. Проверьте, что `www.perki.tech` перенаправляет на `https://perki.tech`. [Поддомен www и HTTPS](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-an-apex-domain-and-the-www-subdomain-variant)
 
-В публичной сборке доступна ссылка на `hello@perki.tech`. Подтверждённые каналы добавляются в `src/contacts.mjs`. Для телефона используется международный формат E.164, для WhatsApp Business, Telegram и MAX — полные HTTPS-ссылки.
+В публичной сборке адрес `hello@perki.tech` можно скопировать. Подтверждённые каналы добавляются в `src/contacts.mjs`. Для телефона используется международный формат E.164, для WhatsApp Business, Telegram и MAX — полные HTTPS-ссылки.
 
 Форма заявки скрыта по умолчанию. Явное включение формы требует отдельной конфигурации и проверки канала доставки. [Настройка приёма заявок](docs/leads.md)

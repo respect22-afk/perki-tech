@@ -41,7 +41,7 @@ if (showLeadForm) {
   for (const key of ['endpoint', 'policy', 'consent']) {
     const url = new URL(leadConfig[key]);
     const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if ((url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))
+    if ((url.protocol !== 'https:' && !(localHTTP && loopback && url.protocol === 'http:'))
       || url.username || url.password || url.search || url.hash) {
       throw new Error('Для формы укажите публичные URL с HTTPS. HTTP допустим для локальной проверки.');
     }
@@ -231,33 +231,39 @@ function leadForm(product) {
     .replace('{{LEAD_POLICIES}}', () => policies);
 }
 
-function contactSection(product, study) {
-  const { email, phone, whatsapp, telegram, max } = contacts;
-  const { opens, closes, barnaulHours, timeZone, replyMinutes } = leadSchedule;
+function emailContact() {
+  return `<div class="contact-address" data-email-copy>
+    <div class="contact-address__row">
+      <span class="contact-email" data-email-address>${escapeHTML(contacts.email)}</span>
+      <button class="contact-copy" type="button" data-copy-email aria-label="Скопировать адрес электронной почты" hidden>Скопировать</button>
+    </div>
+    <p class="contact-copy-status" data-copy-status role="status"></p>
+  </div>`;
+}
+
+function contactSection(product) {
+  const { phone, whatsapp, telegram, max } = contacts;
+  const { opens, closes, timeZone, replyMinutes } = leadSchedule;
   const lines = [
     ...(phone ? [[phone, `tel:${phone}`]] : []),
     ['WhatsApp Business', whatsapp], ['Telegram', telegram], ['MAX', max],
   ].filter(([, href]) => href);
-  const topic = study ? `Похожая задача PERKI — ${study.cardTitle}` : product && `Внедрение PERKI — ${product.title}`;
-  const subject = topic ? `?subject=${encodeURIComponent(topic)}` : '';
-  const title = study ? 'Обсудим похожую задачу' : product ? 'Обсудим внедрение' : 'Обсудим вашу задачу';
-  const intro = study ? 'Опишите, как у вас устроен похожий процесс и что хотите изменить.'
-    : product ? 'Расскажите, как устроена работа сейчас и что нужно учесть при адаптации решения.'
-      : 'Расскажите, как устроен процесс и что хотите упростить.';
   return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
     <div class="wrap section-grid">
       <div>
-        <h2 id="contact-title">${title}</h2>
-        <p class="intro">${intro}</p>
-      </div>
-      <div class="contact-panel">
-        <div class="actions">
-          <a class="btn contact-email" href="mailto:${escapeHTML(email + subject)}">${escapeHTML(email)}</a>
-          ${lines.map(([label, href]) => `<a class="text-link" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}
+        <h2 id="contact-title">Обсудим вашу задачу</h2>
+        <p class="intro">Расскажите, какой процесс хотите улучшить. Предложим подходящее решение.</p>
+        <div class="contact-panel">
+          ${emailContact()}
+          ${lines.length ? `<div class="actions">${lines.map(([label, href]) =>
+            `<a class="text-link" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}</div>` : ''}
+          <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
+          <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         </div>
-        <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК<br>${barnaulHours} по Барнаулу</p>
-        <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
-        ${showLeadForm ? leadForm(product) : ''}
+      </div>
+      <div class="lead-area">
+        ${showLeadForm ? leadForm(product)
+          : '<p class="lead-unavailable" data-lead-unavailable>Форма заявки пока недоступна.</p>'}
       </div>
     </div>
   </section>`;
@@ -402,7 +408,7 @@ function casePage(study) {
   const body = primaryHeader(home, { contact: '#contact' }) + `<main id="main">
   ${caseStory(study, home, breadcrumbs(items))}
   ${caseDemo(study, product, home, labShell(product))}
-  ${contactSection(product, study)}
+  ${contactSection(product)}
   ${otherCases(study, home)}
 </main>${footer(home, home)}`;
 
@@ -429,7 +435,7 @@ const privacyPage = page({
     .replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems))
     .replace('{{PRIVACY_TEXT}}', () => showLeadForm
       ? `<p class="intro"><a class="text-link" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`
-      : `<p class="intro">Сайт не принимает заявки через форму. По вопросам об обработке данных напишите на <a class="text-link" href="mailto:${escapeHTML(contacts.email)}">${escapeHTML(contacts.email)}</a>.</p>`) + footer(),
+      : `<p class="intro">Приём заявок на сайте пока закрыт. Вопросы об обработке данных можно отправить по электронной почте.</p>${emailContact()}`) + footer(),
   schema: [{ '@type': 'WebPage', name: privacyTitle, url: siteBase + privacyPath, inLanguage: 'ru' }, breadcrumbSchema(privacyItems)],
 });
 

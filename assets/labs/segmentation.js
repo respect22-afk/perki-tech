@@ -194,10 +194,10 @@ export function mount(root, { preview = false, variant = 'segments' } = {}) {
     ${recommendations(visible)}
     <div class="seg-actions">
       <div class="seg-exports" role="group" aria-label="Экспорт CSV">
-        <button class="lab-button lab-button--primary" type="button" data-seg-export="all"${visible.length ? '' : ' disabled'}>Выгрузить всю текущую выборку (${visible.length})</button>
-        <button class="lab-button" type="button" data-seg-export="flagged"${flagged.length ? '' : ' disabled'}>Выгрузить только записи с замечаниями (${flagged.length})</button>
+        <button class="lab-button lab-button--action" type="button" data-seg-export="all"${visible.length ? '' : ' disabled'}>Выгрузить всю текущую выборку (${visible.length})</button>
+        <button class="lab-button lab-button--action" type="button" data-seg-export="flagged"${flagged.length ? '' : ' disabled'}>Выгрузить только записи с замечаниями (${flagged.length})</button>
       </div>
-      <button class="lab-button" type="button" data-seg-reset>Сбросить демо</button>
+      <button class="lab-button lab-button--action" type="button" data-seg-reset>Сбросить демо</button>
     </div>
     <p class="lab-note" data-seg-message role="status">${message ?? 'Для проверки сегментов используется учебная база.'}</p>`;
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });

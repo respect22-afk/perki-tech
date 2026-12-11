@@ -246,7 +246,7 @@ function navigator(state, preview) {
         <td><small>${item.industry} / ${item.kind === 'service' ? 'услуги' : 'товары'}</small><strong>${item.type}</strong></td>
         <td data-sales-column="Сезон">${item.seasons.length === 4 ? 'Весь год' : item.seasons.join(', ')}</td>
         <td data-sales-column="Повод"><strong>${item.signal}</strong><small>${item.contact}</small></td>
-        ${preview ? '' : `<td><button class="lab-button sales-quiet" type="button" data-sales-segment="${segments.indexOf(item)}" aria-label="К звонку: ${item.type}">К звонку</button></td>`}
+        ${preview ? '' : `<td><button class="lab-button lab-button--action" type="button" data-sales-segment="${segments.indexOf(item)}" aria-label="К звонку: ${item.type}">К звонку</button></td>`}
       </tr>`).join('')}</tbody></table>
     </div>` : '<p class="lab-note sales-note">По этим фильтрам сегменты не найдены. Измените отрасль, сезон или другой фильтр.</p>'}
   </div>`;
@@ -275,7 +275,7 @@ function checklist(state, kind) {
       <textarea data-sales-notes maxlength="600" rows="2" placeholder="Например, согласовать время следующего звонка. Используйте вымышленные данные.">${escapeHTML(draft.notes)}</textarea>
     </label>` : `<p class="lab-note sales-note" data-sales-brief-note aria-live="polite">${done === items.length ? 'Все условия подтверждены.' : 'Перед отправкой предложения уточните оставшиеся условия.'}</p>`}
     ${!isCall && segment?.kind === 'trade' ? '<p class="lab-note sales-note">Калькуляция и заказ-наряд в демо используют пример из сферы услуг.</p>' : ''}
-    <button class="lab-button lab-button--primary sales-main" type="button" data-sales-view="${isCall ? 'brief' : 'estimate'}">${isCall ? 'К оценке ТЗ' : segment?.kind === 'trade' ? 'К примеру расчёта услуги' : 'К расчёту'}</button>
+    <button class="lab-button lab-button--action" type="button" data-sales-view="${isCall ? 'brief' : 'estimate'}">${isCall ? 'К оценке ТЗ' : segment?.kind === 'trade' ? 'К примеру расчёта услуги' : 'К расчёту'}</button>
   </div>`;
 }
 
@@ -327,8 +327,8 @@ function estimateMarkup(state, preview) {
     <p class="lab-note sales-note">Маржинальность = прибыль / цена. Рентабельность затрат = прибыль / себестоимость. ${calculationRules}</p>
     <p class="lab-note sales-note sales-error" data-sales-error${result ? ' hidden' : ''} aria-live="polite">${error}</p>
     <div class="sales-actions">
-      <button class="lab-button lab-button--primary sales-main" type="button" data-sales-transfer${result ? '' : ' disabled'}>Передать в заказ-наряд</button>
-      <button class="lab-button sales-quiet" type="button" data-sales-export="estimate"${result ? '' : ' disabled'}>Скачать расчёт в CSV</button>
+      <button class="lab-button lab-button--action" type="button" data-sales-transfer${result ? '' : ' disabled'}>Передать в заказ-наряд</button>
+      <button class="lab-button lab-button--action" type="button" data-sales-export="estimate"${result ? '' : ' disabled'}>Скачать расчёт в CSV</button>
     </div>`}
   </div>`;
 }
@@ -359,7 +359,7 @@ function orderMarkup(state, panelId) {
     </section>
     <p class="lab-note sales-note">Правки сервиса влияют только на заказ-наряд. ${calculationRules}</p>
     <p class="lab-note sales-note sales-error" data-sales-error${result ? ' hidden' : ''} aria-live="polite">${error}</p>
-    <button class="lab-button sales-quiet" type="button" data-sales-export="order"${result ? '' : ' disabled'}>Скачать заказ-наряд в CSV</button>
+    <button class="lab-button lab-button--action" type="button" data-sales-export="order"${result ? '' : ' disabled'}>Скачать заказ-наряд в CSV</button>
   </div>`;
 }
 
@@ -393,12 +393,12 @@ function dialogMarkup(state, decision, panelId) {
       ? `<p id="${panelId}-decision-note">Введённые данные, расчёты и чек-листы будут сброшены.</p>
         <div class="sales-actions">
           <button type="button" class="lab-button sales-quiet" data-sales-cancel autofocus>Отмена</button>
-          <button type="button" class="lab-button sales-main" data-sales-reset-confirm>Сбросить данные</button>
+          <button type="button" class="lab-button lab-button--action lab-button--danger" data-sales-reset-confirm>Сбросить данные</button>
         </div>`
       : `<p id="${panelId}-decision-note">В заказ-наряде есть ручные правки. Можно сохранить их или заменить все расчётные поля новыми данными. Оценка продаж обновится в обоих случаях. Дата и бригада сохранятся.</p>
         <div class="sales-actions">
-          <button type="button" class="lab-button sales-main" data-sales-transfer-choice="keep" autofocus>Сохранить ручные изменения</button>
-          <button type="button" class="lab-button sales-quiet" data-sales-transfer-choice="replace">Обновить данные из коммерческого расчёта</button>
+          <button type="button" class="lab-button lab-button--action" data-sales-transfer-choice="keep" autofocus>Сохранить ручные изменения</button>
+          <button type="button" class="lab-button lab-button--action lab-button--danger" data-sales-transfer-choice="replace">Обновить данные из коммерческого расчёта</button>
           <button type="button" class="lab-button sales-quiet" data-sales-compare aria-controls="${panelId}-comparison" aria-expanded="false">Сравнить текущие и новые значения</button>
           <button type="button" class="lab-button sales-quiet" data-sales-cancel>Отмена</button>
         </div>
@@ -467,7 +467,7 @@ export function mount(root, { preview = false, variant = 'navigator' } = {}) {
     root.innerHTML = `<div class="sales-frame">
       <div class="lab-toolbar sales-toolbar">
         <div><p class="sales-eyebrow">Коммерческий кабинет</p><p class="sales-title">Рабочий инструмент менеджера</p></div>
-        <button class="lab-button sales-quiet" type="button" data-sales-reset>Сбросить демо</button>
+        <button class="lab-button lab-button--action" type="button" data-sales-reset>Сбросить демо</button>
       </div>
       <div class="lab-tabs sales-tabs" role="group" aria-label="Модули кабинета">
         ${modules.map(([id, name]) => `<button type="button" data-sales-tab="${id}" aria-pressed="${id === state.view}" aria-controls="${panelId}">${name}</button>`).join('')}

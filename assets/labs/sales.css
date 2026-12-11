@@ -104,13 +104,8 @@
 .lab-sales .sales-note { margin: 15px 0; padding: 12px 14px; border-left: 2px solid var(--accent, #0047ff); background: var(--sales-tint); font-size: .875rem; color: var(--ink, #101010); }
 .lab-sales .sales-error { border-color: var(--ink, #101010); font-weight: 700; }
 .lab-sales .sales-actions { justify-content: flex-start; margin-top: 15px; }
-.lab-sales .sales-main, .lab-sales .sales-quiet { min-height: 44px; padding: 8px 13px; font-size: .875rem; line-height: 1.25; font-weight: 700; }
-.lab-sales .sales-main { border: 1px solid var(--accent, #0047ff); background: var(--accent, #0047ff); color: var(--white, #fff); }
-.lab-sales .sales-main:hover { border-color: var(--ink, #101010); background: var(--ink, #101010); }
-.lab-sales .sales-quiet { border: 1px solid var(--sales-edge); background: var(--white, #fff); color: var(--ink, #101010); }
+.lab-sales .sales-quiet { min-height: 44px; padding: 8px 13px; border: 1px solid var(--sales-edge); background: var(--white, #fff); color: var(--ink, #101010); }
 .lab-sales .sales-quiet:hover { border-color: var(--accent, #0047ff); color: var(--accent, #0047ff); }
-.lab-sales .sales-toolbar .sales-quiet { background: var(--ink, #101010); border-color: var(--white, #fff); color: var(--white, #fff); }
-.lab-sales .sales-toolbar .sales-quiet:hover { background: var(--white, #fff); color: var(--ink, #101010); }
 .lab-sales button:disabled { opacity: .5; cursor: default; }
 .lab-sales .sales-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 20px; margin: 18px 0; }
 .lab-sales .sales-check {

@@ -6,10 +6,11 @@ import test from 'node:test';
 import { validContact } from '../assets/lead-shared.mjs';
 import { createLeadServer, leadEmail, replyMessage } from '../server/leads.mjs';
 import { createSMTPDelivery } from '../server/smtp.mjs';
+import { caseStudies } from '../src/cases.mjs';
 import { products } from '../src/site.mjs';
 
 const origin = 'https://perki.tech';
-const to = 'office@example.test';
+const to = 'hello@perki.tech';
 const date = new Date('2026-12-12T17:59:59+03:00');
 const version = 'test-v1';
 
@@ -19,6 +20,14 @@ function example(slug = '') {
     method: 'email', contact: 'visitor@example.test', product: slug, message: 'Синтетическая заявка',
     page: origin + (slug ? `/products/${slug}/` : '/'), source: 'https://example.test/a?token=omit',
     utm: { utm_source: 'tests', utm_medium: 'test', unexpected: 'ignore' }, consent: true, consentVersion: version, website: '',
+  };
+}
+
+function currentExample({ product = '', path = '/', phone = '', email = 'visitor@example.test' } = {}) {
+  return {
+    id: randomUUID(), name: 'Тестовый клиент', company: 'Пример', phone, email,
+    product, message: 'Синтетическая заявка', page: origin + path,
+    consent: true, consentVersion: version, website: '',
   };
 }
 
@@ -59,7 +68,7 @@ test('Московское расписание одинаково в будни
   }
 });
 
-test('Главная и шесть продуктов доставляют SMTP-письма с темой, номером и Reply-To', async t => {
+test('Одиннадцать страниц доставляют письма в локальный SMTP с нужной темой и контактами', async t => {
   const mail = [];
   const smtp = createServer(socket => {
     let buffer = '';
@@ -94,7 +103,8 @@ test('Главная и шесть продуктов доставляют SMTP-
   const smtpDeliver = createSMTPDelivery({ host: '127.0.0.1', port: smtp.address().port, ignoreTLS: true,
     connectionTimeout: 2500, socketTimeout: 2500 }, to);
   const messages = [];
-  const { post } = await fixture(t, async message => { await smtpDeliver(message); messages.push(message); });
+  const deliver = async message => { await smtpDeliver(message); messages.push(message); };
+  const { post } = await fixture(t, deliver);
   for (const product of [null, ...products]) {
     const body = example(product?.slug);
     const result = await post(body);
@@ -111,6 +121,56 @@ test('Главная и шесть продуктов доставляют SMTP-
   }
   assert.equal(mail.length, 7);
   assert.equal(leadEmail({ ...example(), method: 'phone' }, randomUUID(), date, 'sender@example.test', to).replyTo, undefined);
+  const current = await fixture(t, deliver);
+  for (const [index, study] of caseStudies.entries()) {
+    const body = currentExample({ product: study.product, path: `/cases/${study.slug}/`,
+      phone: index === 1 ? '' : '+7 (913) 123-45-67', email: index === 0 ? '' : 'visitor@example.test' });
+    const result = await current.post(body);
+    assert.equal(result.status, 201);
+    assert.deepEqual(await result.json(), { ok: true, id: body.id, message: replyMessage(date) });
+    const message = messages.at(-1);
+    assert.equal(message.to, 'hello@perki.tech');
+    assert.equal(message.subject, 'PERKI | Новая заявка | ' + products.find(item => item.slug === study.product).title);
+    assert.equal(message.replyTo?.address || '', body.email);
+    assert.ok(message.text.includes(`Телефон: ${body.phone || '—'}`));
+    assert.ok(message.text.includes(`Электронная почта: ${body.email || '—'}`));
+    assert.ok(message.text.includes(body.page));
+    assert.doesNotMatch(message.text, /Источник|utm_|Город/);
+    assert.match(mail.at(-1), /To: hello@perki\.tech/);
+  }
+  assert.equal(mail.length, 11);
+});
+
+test('API требует описание, минимум один корректный контакт и отдельное согласие', async t => {
+  let delivered = 0;
+  const { post } = await fixture(t, async () => { delivered += 1; });
+  for (const changes of [
+    { email: '', phone: '' }, { phone: '+7 000 000 00 00' },
+    { email: null }, { email: 'ошибка', phone: '+7 (913) 123-45-67' },
+    { message: ' \n ' }, { name: ' ' }, { consent: false },
+  ]) {
+    const response = await post({ ...currentExample(), ...changes });
+    assert.equal(response.status, 400, JSON.stringify(changes));
+    assert.notEqual((await response.json()).ok, true);
+  }
+  assert.equal(delivered, 0);
+});
+
+test('Повтор новой заявки использует подтверждение SMTP и актуальное московское расписание', async t => {
+  let current = new Date('2026-12-12T17:59:59+03:00');
+  let delivered = 0;
+  const { post } = await fixture(t, async () => {
+    delivered += 1;
+    current = new Date('2026-12-12T18:00:01+03:00');
+  }, { now: () => current });
+  const body = currentExample();
+  const first = await post(body);
+  assert.equal(first.status, 201);
+  assert.match((await first.json()).message, /^Спасибо! Ваша заявка получена\. Ответим завтра после 05:00 МСК\.$/);
+  const retry = await post(body);
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).id, body.id);
+  assert.equal(delivered, 1);
 });
 
 test('Сервер отклоняет спам, неверный origin, обязательные поля и устаревшее согласие', async t => {

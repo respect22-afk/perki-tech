@@ -1,34 +1,13 @@
-const { leadLimits, utmKeys, validContact } = await import('./lead-shared.mjs' + new URL(import.meta.url).search);
-
-function attribution(page, referrer, storage) {
-  const parsed = new URL(page);
-  const utm = Object.fromEntries(utmKeys.flatMap(key => {
-    const value = parsed.searchParams.get(key)?.trim().slice(0, leadLimits.utm);
-    return value ? [[key, value]] : [];
-  }));
-  let source = '';
-  try {
-    const ref = new URL(referrer);
-    if (['https:', 'http:'].includes(ref.protocol) && ref.origin !== parsed.origin) source = ref.origin;
-  } catch { /* Direct visit. */ }
-  const current = { source, utm };
-  try {
-    const key = 'perki:lead-source';
-    const saved = storage.getItem(key);
-    if (saved && !source && !Object.keys(utm).length) return JSON.parse(saved);
-    storage.setItem(key, JSON.stringify(current));
-  } catch { /* Submission also works without storage. */ }
-  return current;
-}
+const { contactErrors } = await import('./lead-shared.mjs' + new URL(import.meta.url).search);
+const fieldsToSend = ['name', 'company', 'phone', 'email', 'product', 'message', 'website'];
+const fieldsToValidate = ['name', 'phone', 'email', 'message', 'consent'];
 
 export function initLeadForm(form) {
   const fields = form.querySelector('fieldset');
   const note = form.querySelector('#form-note');
-  const contactError = form.querySelector('#lead-contact-error');
-  const contactLabel = form.querySelector('#lead-contact-label');
   const submit = form.querySelector('button[type="submit"]');
   const { endpoint, consentVersion } = form.dataset;
-  const { method, contact, product } = form.elements;
+  const { product } = form.elements;
   const requestedProduct = new URLSearchParams(location.search).get('product');
   if (!product.value && requestedProduct) {
     const selected = [...product.options].find(option => option.value === requestedProduct || option.text === requestedProduct);
@@ -37,40 +16,47 @@ export function initLeadForm(form) {
   const initialProduct = product.value;
   form.addEventListener('submit', event => event.preventDefault());
   if (!endpoint || !consentVersion) return;
+  if (window.isSecureContext === false || !globalThis.crypto?.randomUUID) {
+    note.textContent = 'Для отправки заявки откройте сайт через HTTPS.';
+    return;
+  }
 
-  let storage;
-  try { storage = window.sessionStorage; } catch { /* Disabled by the browser. */ }
-  const { source, utm } = attribution(location.href, document.referrer, storage);
   let pending;
   let busy = false;
+  let showErrors = false;
   let startTracked = false;
   let openTracked = false;
 
   function track(event) {
-    document.dispatchEvent(new CustomEvent('perki:lead', { detail: { event, product: product.value, source } }));
+    document.dispatchEvent(new CustomEvent('perki:lead', { detail: { event, product: product.value } }));
   }
   function opened() {
     if (openTracked) return;
     openTracked = true;
     track('form_open');
   }
-  function validateContact(showError) {
-    const valid = validContact(method.value, contact.value);
-    const error = valid ? '' : method.value === 'email' ? 'Введите адрес электронной почты.' : 'Введите телефон с кодом.';
-    contact.setCustomValidity(error);
-    contactError.hidden = !showError || valid;
-    contactError.textContent = contactError.hidden ? '' : error;
-    if (contactError.hidden) contact.removeAttribute('aria-invalid');
-    else contact.setAttribute('aria-invalid', 'true');
-    return valid;
+  function readFields() {
+    const formData = new FormData(form);
+    const data = Object.fromEntries(fieldsToSend.map(key => [key, String(formData.get(key) ?? '').trim()]));
+    return { ...data, consent: formData.has('consent') };
   }
-  function setContactMode() {
-    const email = method.value === 'email';
-    contactLabel.textContent = email ? 'Электронная почта' : 'Номер телефона';
-    contact.inputMode = email ? 'email' : 'tel';
-    contact.autocomplete = contact.inputMode;
-    contact.placeholder = email ? 'name@example.com' : '+7 (___) ___-__-__';
-    validateContact(!contactError.hidden);
+  function validate({ name, phone, email, message, consent }) {
+    const errors = contactErrors(phone, email);
+    if (!name) errors.name = 'Укажите имя.';
+    if (!message) errors.message = 'Опишите задачу.';
+    if (!consent) errors.consent = 'Подтвердите согласие на обработку данных.';
+    return errors;
+  }
+  function renderErrors(errors = {}) {
+    for (const key of fieldsToValidate) {
+      const input = form.elements[key];
+      const hint = form.querySelector(`#lead-${key}-error`);
+      const error = errors[key] || '';
+      hint.textContent = error;
+      hint.hidden = !error;
+      if (error) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
   }
   function setBusy(value) {
     busy = value;
@@ -89,24 +75,29 @@ export function initLeadForm(form) {
     });
     observer.observe(form);
   }
-  method.addEventListener('change', setContactMode);
-  contact.addEventListener('input', () => validateContact(!contactError.hidden));
-  contact.addEventListener('invalid', () => validateContact(true));
   form.addEventListener('input', () => {
+    if (busy) return;
     if (!startTracked) {
       startTracked = true;
       track('form_start');
     }
-    if (!busy) { note.textContent = ''; submit.textContent = 'Отправить заявку'; }
+    if (showErrors) renderErrors(validate(readFields()));
+    note.textContent = '';
+    submit.textContent = 'Отправить заявку';
   });
   form.addEventListener('submit', async () => {
     if (busy) return;
-    if (!validateContact(true)) { contact.focus(); return; }
-    const formData = new FormData(form);
-    const data = Object.fromEntries(['name', 'company', 'city', 'method', 'contact', 'product', 'message', 'website']
-      .map(key => [key, String(formData.get(key) ?? '').trim()]));
-    const payload = JSON.stringify({ ...data, consent: formData.has('consent'), consentVersion,
-      page: location.origin + location.pathname, source, utm });
+    const data = readFields();
+    const errors = validate(data);
+    const firstError = fieldsToValidate.find(key => errors[key]);
+    showErrors = Boolean(firstError);
+    renderErrors(errors);
+    if (firstError) {
+      note.textContent = '';
+      form.elements[firstError].focus();
+      return;
+    }
+    const payload = JSON.stringify({ ...data, consentVersion, page: location.origin + location.pathname });
     if (!pending || pending.payload !== payload) pending = { id: crypto.randomUUID(), payload };
     setBusy(true);
     submit.textContent = 'Отправляем…';
@@ -128,7 +119,6 @@ export function initLeadForm(form) {
       pending = undefined;
       form.reset();
       product.value = initialProduct;
-      setContactMode();
       startTracked = false;
     } catch {
       note.textContent = 'Сервер не подтвердил отправку. Поля сохранены. Повторите попытку.';
@@ -138,7 +128,6 @@ export function initLeadForm(form) {
       if (!completed) track('submit_error');
     }
   });
-  setContactMode();
   note.textContent = '';
   setBusy(false);
 }

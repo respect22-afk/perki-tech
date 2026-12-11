@@ -51,17 +51,6 @@
   white-space: nowrap;
 }
 
-.lab-service .service-app__head .lab-button {
-  color: #fff;
-  border-color: var(--service-accent);
-  background: var(--service-accent);
-}
-
-.lab-service .service-app__head .lab-button:hover {
-  color: var(--service-accent);
-  background: #fff;
-}
-
 .lab-service .service-app__body {
   min-width: 0;
   padding: clamp(12px, 2.4vw, 24px);
@@ -247,16 +236,6 @@
   padding: 10px;
 }
 
-.lab-service .service-month__head .lab-button {
-  color: var(--service-accent);
-  display: grid;
-  place-items: center;
-  width: 31px;
-  min-height: 31px;
-  padding: 0;
-  font-size: 1.125rem;
-}
-
 .lab-service .service-month__cards {
   display: grid;
   align-content: start;
@@ -314,7 +293,7 @@
 .lab-service .service-card__facts dt { color: var(--service-muted); }
 .lab-service .service-card__facts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .lab-service .service-card__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
-.lab-service .service-card__actions .lab-button { padding: 4px 8px; min-height: 32px; font-size: .8125rem; }
+.lab-service .service-card__actions .lab-button:not(.lab-button--action) { padding: 4px 8px; min-height: 32px; font-size: .8125rem; }
 .lab-service .service-empty,
 .lab-service .service-carry {
   padding: 8px;

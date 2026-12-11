@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path';
+import { contacts } from '../src/contacts.mjs';
 import { createLeadServer } from './leads.mjs';
 import { createSMTPDelivery } from './smtp.mjs';
 
@@ -25,7 +26,7 @@ const port = Number(process.env.LEAD_PORT || 8788);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Неверный порт LEAD_PORT.');
 
 process.umask(0o077);
-const email = 'hello@perki.tech';
+const { email } = contacts;
 const deliver = createSMTPDelivery({
   host: required('SMTP_HOST'), port: smtpPort, secure: smtpPort === 465, requireTLS: true,
   auth: { user: required('SMTP_USER'), pass: required('SMTP_PASS') },

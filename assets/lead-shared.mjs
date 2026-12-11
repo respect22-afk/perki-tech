@@ -2,6 +2,14 @@ export const contactMethods = Object.freeze({ phone: 'Телефон', email: '�
 export const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
 export const leadLimits = Object.freeze({ name: 90, company: 120, city: 80, contact: 254, message: 2500, utm: 150 });
 
+export function contactErrors(phone, email) {
+  const errors = {};
+  if (!phone && !email) errors.phone = 'Укажите телефон или электронную почту.';
+  if (phone && !validContact('phone', phone)) errors.phone = 'Введите телефон с кодом.';
+  if (email && !validContact('email', email)) errors.email = 'Введите корректный адрес электронной почты.';
+  return errors;
+}
+
 export function validContact(method, value) {
   if (typeof value !== 'string' || value.length > leadLimits.contact || /[\r\n\t]/.test(value)) return false;
   const clean = value.trim();

@@ -11,20 +11,25 @@ import { products } from '../src/site.mjs';
 
 const read = (file) => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
-test('Контакты на главной и продуктовых страницах открывают письмо, форма скрыта', async () => {
-  const home = await read('index.html');
-  assert.match(home, /href="mailto:hello@perki\.tech">hello@perki\.tech/);
-  for (const { slug, title } of products) {
+test('Контакты предлагают копирование адреса без почтового клиента, публичный приём закрыт', async () => {
+  const pages = [await read('index.html')];
+  for (const { slug } of products) {
     const page = await read(`products/${slug}/index.html`);
+    pages.push(page);
     assert.match(page, /href="#contact">Обсудить внедрение/);
-    const mailto = page.match(/href="(mailto:hello@perki\.tech\?subject=[^"]+)"/);
-    assert.ok(mailto, slug);
-    assert.equal(new URL(mailto[1]).searchParams.get('subject'), `Внедрение PERKI — ${title}`);
     assert.ok(page.indexOf('id="contact"') < page.indexOf('Другие решения'), slug);
-    assert.doesNotMatch(page, /id="lead-form"|lead-form\.mjs/);
-    assert.match(page, /Ежедневно с 05:00 до 18:00 МСК/);
   }
-  assert.doesNotMatch(home, /id="lead-form"|lead-form\.mjs/);
+  for (const page of pages) {
+    assert.match(page, /data-email-address>hello@perki\.tech/);
+    assert.match(page, /data-copy-email/);
+    assert.match(page, /data-lead-unavailable/);
+    assert.match(page, /Ежедневно с 05:00 до 18:00 МСК<\/p>/);
+    assert.doesNotMatch(page, /id="lead-form"|lead-form\.mjs|mailto:|09:00–22:00/);
+  }
+  const privacy = await read('privacy.html');
+  assert.match(privacy, /data-email-address>hello@perki\.tech/);
+  assert.match(privacy, /data-copy-email/);
+  assert.doesNotMatch(privacy, /mailto:/);
 });
 
 test('Форма доступна в сборке с явным включением и сохраняет выбор продукта', async (t) => {
@@ -46,6 +51,13 @@ test('Форма доступна в сборке с явным включени
     assert.match(page, /<form class="lead-form" id="lead-form"/);
     assert.match(page, /type="module" src="[^"]*lead-form\.mjs/);
     if (selected) assert.ok(page.includes(`<option value="${selected}" selected>`), path);
+    assert.match(page, /Ваше имя[\s\S]+Название компании[\s\S]+Телефон[\s\S]+Электронная почта[\s\S]+Интересующее решение[\s\S]+Расскажите о вашей задаче/);
+    assert.match(page, /name="message"[^>]+required/);
+    assert.match(page, /type="checkbox"[^>]+required/);
+    assert.doesNotMatch(page, /name="consent"[^>]+checked|name="method"|mailto:/);
+    assert.match(page, /Мы не передаём их третьим лицам для рекламных целей и не подписываем вас на рассылки/);
+    assert.match(page, /href="https:\/\/example\.test\/consent">Текст согласия/);
+    assert.match(page, /href="https:\/\/example\.test\/policy">Политика конфиденциальности/);
   }
 });
 

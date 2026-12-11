@@ -172,7 +172,7 @@ function recordPanel(record, owner, draft) {
       <label class="lab-field"><span>Результат разговора</span><textarea rows="3" name="note" maxlength="240" placeholder="Зафиксируйте договорённость"${edited.status === 'closed' ? ' required' : ''}>${escapeHTML(edited.note)}</textarea></label>
       <p class="lab-note" data-crm-draft${draft ? '' : ' hidden'}>Черновик остаётся в демо при смене карточки. Чтобы обновить сделку, нажмите «Сохранить результат».</p>
       <p class="crm-edit-error" id="crm-edit-error-${record.id}" data-crm-error role="alert"></p>
-      <button class="lab-button lab-button--primary" type="submit">Сохранить результат</button>
+      <button class="lab-button lab-button--action" type="submit">Сохранить результат</button>
     </form>
     <details class="crm-source">
       <summary>Данные из CRM</summary>
@@ -342,9 +342,9 @@ export function mount(root, options = {}) {
         ${owner ? teamPanel(records) : ''}
       </div>
       <div class="crm-actions">
-        <button class="lab-button" type="button" data-crm-export${rows.length ? '' : ' disabled'}>Выгрузить выборку в CSV</button>
+        <button class="lab-button lab-button--action" type="button" data-crm-export${rows.length ? '' : ' disabled'}>Выгрузить выборку в CSV</button>
         <button class="lab-button" type="button" data-crm-clear>Очистить фильтры</button>
-        <button class="lab-button" type="button" data-crm-reset>Сбросить демо</button>
+        <button class="lab-button lab-button--action" type="button" data-crm-reset>Сбросить демо</button>
       </div>
       <p class="lab-note crm-message" role="status">${escapeHTML(state.message || 'Данные вымышлены. При сбросе или перезагрузке страницы вернётся исходная выборка.')}</p>
     </div>`;
