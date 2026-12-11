@@ -1,17 +1,4 @@
-<header class="topbar" data-block="navigation">
-  <div class="wrap topbar__inner">
-    {{WORDMARK}}
-    <button class="menu" type="button" aria-controls="primary-nav" aria-expanded="false">Меню</button>
-    <nav class="primary-nav" id="primary-nav" aria-label="Основная навигация">
-      <a href="#solutions">Решения</a>
-      <a href="#process">Подход</a>
-      <a href="#insights">Бизнес и технологии</a>
-      <a href="#services">Возможности</a>
-      <a class="primary-nav__contact" href="#contact">Контакты</a>
-    </nav>
-    <a class="btn topbar__cta" href="#contact">Обсудить задачу</a>
-  </div>
-</header>
+{{PRIMARY_HEADER}}
 
 <main id="main">
   <section class="section hero" data-block="hero" aria-labelledby="hero-title">
@@ -67,6 +54,8 @@
     </div>
   </section>
 
+  {{CASE_LISTING}}
+
   <section class="section section--blue" id="development" data-block="development">
     <div class="wrap section-grid">
       <div>
@@ -104,11 +93,7 @@
   <section class="section section--line" id="insights" data-block="insights">
     <div class="wrap">
       <h2>Бизнес и&nbsp;технологии</h2>
-      <div class="articles">
-        <article><h3>Что автоматизировать первым</h3><p>Посчитайте, как часто повторяется операция и сколько времени уходит на неё и исправление ошибок.</p></article>
-        <article><h3>Когда таблицы уже недостаточно</h3><p>Если версии расходятся, поручения теряются, а доступ нужен разным людям, поможет система с общими статусами, сроками и правами.</p></article>
-        <article><h3>С&nbsp;чего начать свой инструмент</h3><p>Выберите одну задачу и команду. Прежде чем расширять продукт, проверьте прототип на реальной работе.</p></article>
-      </div>
+      <div class="articles">{{INSIGHTS}}</div>
     </div>
   </section>
 

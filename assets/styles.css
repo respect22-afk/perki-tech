@@ -87,7 +87,7 @@ button, select { cursor: pointer; }
 .wordmark span, .demo-wordmark span { color: var(--accent); }
 .primary-nav { display: flex; flex-wrap: wrap; gap: 12px clamp(14px, 2.5vw, 40px); }
 .primary-nav a, .footer nav a { font-size: .9375rem; font-weight: 700; text-decoration: none; }
-.primary-nav a:hover, .footer nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.primary-nav a:is(:hover, [aria-current]), .footer nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .primary-nav .primary-nav__contact { display: none; }
 .menu { display: none; }
 
@@ -195,6 +195,8 @@ button, select { cursor: pointer; }
 .feature-list { padding: 0; list-style: none; }
 .feature-list li { border-top: 1px solid var(--line); padding: 15px 0; font-size: clamp(1rem, 1.6vw, 1.23rem); }
 .feature-list li:last-child { border-bottom: 1px solid var(--line); }
+.product-case-links { border-left: 2px solid var(--accent); padding-left: 13px; }
+.product-case-links ul { list-style: none; padding: 0; margin-top: 7px; }
 
 @media (max-width: 1050px) {
   .hero h1 { font-size: clamp(3.25rem, 7.4vw, 5.75rem); }

@@ -6,11 +6,13 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { caseStudies } from '../src/cases.mjs';
 import { products } from '../src/site.mjs';
 
 const run = promisify(execFile);
 const builder = fileURLToPath(new URL('../build.mjs', import.meta.url));
-const indexed = ['', 'privacy.html', ...products.map(({ slug }) => `products/${slug}/`)];
+const caseRoutes = ['cases/', ...caseStudies.map(({ slug }) => `cases/${slug}/`)];
+const indexed = ['', ...products.map(({ slug }) => `products/${slug}/`), 'privacy.html', ...caseRoutes];
 const embeds = new Map(products.map(({ slug }) => [`demos/${slug}/`, `products/${slug}/`]));
 const legacyPath = 'products/project-map/';
 embeds.set('demos/project-map/', 'products/service-map/');
@@ -37,11 +39,9 @@ for (const { address, overrideSiteURL } of builds) {
     const pages = new Map(await Promise.all([...indexed, ...unindexed.keys()].map(async path => [
       path, await read(!path || path.endsWith('/') ? `${path}index.html` : path),
     ])));
-    assert.deepEqual((await readdir(output)).sort(), ['assets', 'demos', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
+    assert.deepEqual((await readdir(output)).sort(), ['assets', 'cases', 'demos', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
     const sitemap = await read('sitemap.xml');
-    assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url), [
-      address, ...products.map(({ slug }) => `${address}products/${slug}/`), `${address}privacy.html`,
-    ]);
+    assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url), indexed.map(path => address + path));
     assert.ok((await read('robots.txt')).includes(`Sitemap: ${address}sitemap.xml`));
 
     for (const [path, html] of pages) {
@@ -66,6 +66,30 @@ for (const { address, overrideSiteURL } of builds) {
       }
     }
     assert.ok(pages.get('').includes('<title>PERKI — Усиливаем бизнес технологиями</title>'));
+    const graph = path => JSON.parse(pages.get(path).match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph'];
+    const catalogGraph = graph('cases/');
+    assert.ok(catalogGraph.some(item => item['@type'] === 'CollectionPage' && item.url === address + 'cases/'));
+    const caseList = catalogGraph.find(item => item['@type'] === 'ItemList');
+    assert.deepEqual(caseList.itemListElement.map(item => item.url), caseRoutes.slice(1).map(path => address + path));
+    const titles = indexed.map(path => pages.get(path).match(/<title>([^<]+)<\/title>/)[1]);
+    const descriptions = indexed.map(path => pages.get(path).match(/<meta name="description" content="([^"]+)">/)[1]);
+    assert.equal(new Set(titles).size, indexed.length);
+    assert.equal(new Set(descriptions).size, indexed.length);
+    for (const [index, study] of caseStudies.entries()) {
+      const path = caseRoutes[index + 1];
+      const html = pages.get(path);
+      assert.match(html, /property="og:type" content="article"/);
+      assert.ok(html.includes(`property="og:title" content="${study.title} — кейс PERKI"`), path);
+      assert.ok(html.includes(`property="og:description" content="${study.description}"`), path);
+      const [article, trail] = graph(path);
+      assert.equal(article['@type'], 'Article');
+      assert.equal(article.headline, study.title);
+      assert.equal(article.mainEntityOfPage['@id'], address + path);
+      assert.equal(article.about.url, `${address}products/${study.product}/`);
+      assert.equal(article.publisher['@id'], address + '#studio');
+      assert.equal(trail['@type'], 'BreadcrumbList');
+      assert.deepEqual(trail.itemListElement.map(item => item.item), [address, address + 'cases/', address + path]);
+    }
     await access(join(output, 'assets/labs/land.svg'));
     for (const { lab } of products) await access(join(output, `assets/labs/${lab}.js`));
   });

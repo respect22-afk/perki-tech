@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { caseStudies } from '../src/cases.mjs';
 import { products } from '../src/site.mjs';
 
 const read = (file) => readFile(new URL('../' + file, import.meta.url), 'utf8');
@@ -35,12 +36,16 @@ test('Форма доступна в сборке с явным включени
       LEAD_CONSENT_URL: 'https://example.test/consent', LEAD_POLICY_URL: 'https://example.test/policy',
       LEAD_CONSENT_VERSION: 'preview-1' },
   });
-  const paths = ['index.html', ...products.map(({ slug }) => `products/${slug}/index.html`)];
-  for (const [index, path] of paths.entries()) {
+  const paths = [
+    ['index.html', ''],
+    ...products.map(({ slug }) => [`products/${slug}/index.html`, slug]),
+    ...caseStudies.map(({ slug, product }) => [`cases/${slug}/index.html`, product]),
+  ];
+  for (const [path, selected] of paths) {
     const page = await readFile(join(output, path), 'utf8');
     assert.match(page, /<form class="lead-form" id="lead-form"/);
     assert.match(page, /type="module" src="[^"]*lead-form\.mjs/);
-    if (index > 0) assert.ok(page.includes(`<option value="${products[index - 1].slug}" selected>`), path);
+    if (selected) assert.ok(page.includes(`<option value="${selected}" selected>`), path);
   }
 });
 

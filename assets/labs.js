@@ -21,5 +21,15 @@ async function loadDemo(root, variant) {
 const initialView = new URLSearchParams(location.search).get('view');
 for (const root of document.querySelectorAll('[data-lab-live]')) {
   const variant = root.dataset.lab === 'service' && initialView === 'board' ? 'board' : root.dataset.initial;
-  loadDemo(root, variant || undefined);
+  const disclosure = root.closest('[data-case-demo]');
+  if (!disclosure || disclosure.open) {
+    loadDemo(root, variant || undefined);
+    continue;
+  }
+  function loadOnOpen() {
+    if (!disclosure.open) return;
+    disclosure.removeEventListener('toggle', loadOnOpen);
+    loadDemo(root, variant || undefined);
+  }
+  disclosure.addEventListener('toggle', loadOnOpen);
 }

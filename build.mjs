@@ -3,7 +3,11 @@ import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brand, products } from './src/site.mjs';
+import { caseCatalog, caseStudies } from './src/cases.mjs';
+import { caseDemo, caseListing, casePath, caseStory, otherCases, productCaseLinks } from './src/case-sections.mjs';
 import { contacts } from './src/contacts.mjs';
+import { escapeHTML, heading } from './src/html.mjs';
+import { insights } from './src/insights.mjs';
 import { interfacePreview } from './src/previews.mjs';
 import { leadSchedule } from './src/lead-schedule.mjs';
 
@@ -53,7 +57,7 @@ const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file
 const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
 const pageAssets = [
   'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
-  'lead-form.mjs', 'lead-shared.mjs',
+  'case-studies.css', 'lead-form.mjs', 'lead-shared.mjs',
   ...labSheets.map(file => 'labs/' + file),
 ];
 const revisions = new Map(await Promise.all(pageAssets.map(async (file) => {
@@ -70,18 +74,6 @@ if (output.href !== root.href) {
     copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))));
 }
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[char]);
-}
-
-function heading(value) {
-  return escapeHTML(value
-    .replace(/(?<!\S)([авикосу]|во|до|за|из|ко|на|не|но|об|от|по|со) (?=\S)/giu, '$1\u00a0')
-    .replace(/(?<=\p{L})-(?=\p{L})/gu, '\u2011'));
-}
-
 function wordmark(home) {
   return `<a class="wordmark" href="${home}" aria-label="${escapeHTML(brand.name)} — главная">${escapeHTML(brand.wordmark)}<span aria-hidden="true">.</span></a>`;
 }
@@ -93,6 +85,7 @@ function footer(home = './', prefix = '') {
     <p>${escapeHTML(brand.slogan)}</p>
     <nav aria-label="Навигация в подвале">
       <a href="${home}#solutions">Решения</a>
+      <a href="${prefix}cases/">Кейсы</a>
       <a href="${home}#services">Возможности</a>
       <a href="${home}#insights">Бизнес и технологии</a>
       <a href="${prefix}privacy.html">Конфиденциальность</a>
@@ -159,6 +152,24 @@ function breadcrumbSchema(items) {
   };
 }
 
+function primaryHeader(prefix = '', { catalog = false, contact = prefix + '#contact' } = {}) {
+  return `<header class="topbar" data-block="navigation">
+  <div class="wrap topbar__inner">
+    ${wordmark(prefix || '#top')}
+    <button class="menu" type="button" aria-controls="primary-nav" aria-expanded="false">Меню</button>
+    <nav class="primary-nav" id="primary-nav" aria-label="Основная навигация">
+      <a href="${prefix}#solutions">Решения</a>
+      <a href="${prefix}cases/"${catalog ? ' aria-current="page"' : ''}>Кейсы</a>
+      <a href="${prefix}#process">Подход</a>
+      <a href="${prefix}#insights">Бизнес и технологии</a>
+      <a href="${prefix}#services">Возможности</a>
+      <a class="primary-nav__contact" href="${contact}">Контакты</a>
+    </nav>
+    <a class="btn topbar__cta" href="${contact}">Обсудить задачу</a>
+  </div>
+</header>`;
+}
+
 function innerHeader(home, label, target) {
   return `<header class="topbar" data-block="navigation"><div class="wrap topbar__inner topbar__inner--subpage">
     ${wordmark(home)}
@@ -166,7 +177,7 @@ function innerHeader(home, label, target) {
   </div></header>`;
 }
 
-function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false }) {
+function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website' }) {
   const canonical = escapeHTML(siteBase + path);
   const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }, null, 2).replaceAll('<', '\\u003c');
   return `<!doctype html>
@@ -178,7 +189,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   <meta name="description" content="${escapeHTML(description)}">
   ${embed ? '<meta name="robots" content="noindex, follow">' : ''}
   <link rel="canonical" href="${canonical}">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="${ogType}">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="${escapeHTML(brand.name)}">
   <meta property="og:title" content="${escapeHTML(title)}">
@@ -192,6 +203,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   <link rel="stylesheet" href="${asset(prefix, 'product-showcase.css')}">
   <link rel="stylesheet" href="${asset(prefix, 'hero-showcase.css')}">
   <script src="${asset(prefix, 'showcase.js')}" defer></script>` : ''}
+  ${caseStyles ? `<link rel="stylesheet" href="${asset(prefix, 'case-studies.css')}">` : ''}
   ${labSheets.filter(file => file === lab + '.css').map(file =>
     `<link rel="stylesheet" href="${asset(prefix, 'labs/' + file)}">`).join('\n  ')}
   <script src="${asset(prefix, 'app.js')}" defer></script>
@@ -219,26 +231,31 @@ function leadForm(product) {
     .replace('{{LEAD_POLICIES}}', () => policies);
 }
 
-function contactSection(product) {
+function contactSection(product, study) {
   const { email, phone, whatsapp, telegram, max } = contacts;
-  const { opens, closes, timeZone, replyMinutes } = leadSchedule;
+  const { opens, closes, barnaulHours, timeZone, replyMinutes } = leadSchedule;
   const lines = [
     ...(phone ? [[phone, `tel:${phone}`]] : []),
     ['WhatsApp Business', whatsapp], ['Telegram', telegram], ['MAX', max],
   ].filter(([, href]) => href);
-  const subject = product ? `?subject=${encodeURIComponent(`Внедрение PERKI — ${product.title}`)}` : '';
+  const topic = study ? `Похожая задача PERKI — ${study.cardTitle}` : product && `Внедрение PERKI — ${product.title}`;
+  const subject = topic ? `?subject=${encodeURIComponent(topic)}` : '';
+  const title = study ? 'Обсудим похожую задачу' : product ? 'Обсудим внедрение' : 'Обсудим вашу задачу';
+  const intro = study ? 'Опишите, как у вас устроен похожий процесс и что хотите изменить.'
+    : product ? 'Расскажите, как устроена работа сейчас и что нужно учесть при адаптации решения.'
+      : 'Расскажите, как устроен процесс и что хотите упростить.';
   return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
     <div class="wrap section-grid">
       <div>
-        <h2 id="contact-title">${product ? 'Обсудим внедрение' : 'Обсудим вашу задачу'}</h2>
-        <p class="intro">${product ? 'Расскажите, как устроена работа сейчас и что нужно учесть при адаптации решения.' : 'Расскажите, как устроен процесс и что хотите упростить.'}</p>
+        <h2 id="contact-title">${title}</h2>
+        <p class="intro">${intro}</p>
       </div>
       <div class="contact-panel">
         <div class="actions">
           <a class="btn contact-email" href="mailto:${escapeHTML(email + subject)}">${escapeHTML(email)}</a>
           ${lines.map(([label, href]) => `<a class="text-link" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}
         </div>
-        <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
+        <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК<br>${barnaulHours} по Барнаулу</p>
         <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         ${showLeadForm ? leadForm(product) : ''}
       </div>
@@ -311,6 +328,7 @@ function productPage(product) {
         <h3>Возможности</h3>
         <ul class="feature-list">${product.features.map((feature) => `<li>${escapeHTML(feature)}</li>`).join('')}</ul>
         <div class="faq-list product-notes">${product.notes.map(([question, answer]) => `<details><summary>${escapeHTML(question)}</summary><p>${escapeHTML(answer)}</p></details>`).join('')}</div>
+        ${productCaseLinks(product, home)}
       </div>
     </div>
   </section>
@@ -330,10 +348,12 @@ ${footer(home, home)}`;
 }
 
 const home = (await read('src/home.html'))
-  .replace('{{WORDMARK}}', wordmark('#top'))
+  .replace('{{PRIMARY_HEADER}}', primaryHeader())
   .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
   .replace('{{SOLUTIONS}}', productCards())
+  .replace('{{CASE_LISTING}}', caseListing())
+  .replace('{{INSIGHTS}}', insights.map(({ title, summary }) => `<article><h3>${heading(title)}</h3><p>${escapeHTML(summary)}</p></article>`).join('\n'))
   .replace('{{CONTACT_SECTION}}', contactSection());
 
 const homePage = page({
@@ -343,12 +363,60 @@ const homePage = page({
   body: home + footer(),
   showcase: true,
   lead: showLeadForm,
+  caseStyles: true,
   schema: [
     { '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan, description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/' },
     { '@type': 'WebSite', name: brand.name, url: siteBase + '/', inLanguage: 'ru', publisher: { '@id': siteBase + '/#studio' } },
     { '@type': 'ItemList', name: 'Цифровые решения', itemListElement: products.map(({ slug, title }, index) => ({ '@type': 'ListItem', position: index + 1, name: title, url: `${siteBase}/products/${slug}/` })) },
   ],
 });
+
+const casesPath = '/cases/';
+const catalogItems = [{ name: 'Главная', href: '../', path: '/' }, { name: 'Кейсы', path: casesPath }];
+const casesPage = page({
+  title: `Кейсы из практики B2B — ${brand.name}`,
+  description: caseCatalog.description,
+  path: casesPath,
+  prefix: '../',
+  caseStyles: true,
+  body: primaryHeader('../', { catalog: true }) +
+    `<main id="main">${caseListing('../', { catalog: true, crumbs: breadcrumbs(catalogItems) })}</main>` +
+    footer('../', '../'),
+  schema: [
+    { '@type': 'CollectionPage', name: 'Кейсы PERKI', description: caseCatalog.description, url: siteBase + casesPath, inLanguage: 'ru',
+      mainEntity: { '@id': siteBase + casesPath + '#list' } },
+    { '@type': 'ItemList', '@id': siteBase + casesPath + '#list', name: 'Кейсы',
+      itemListElement: caseStudies.map((study, index) => ({
+        '@type': 'ListItem', position: index + 1, name: study.title, url: siteBase + casePath(study),
+      })) },
+    breadcrumbSchema(catalogItems),
+  ],
+});
+
+function casePage(study) {
+  const home = '../../';
+  const path = casePath(study);
+  const product = products.find(({ slug }) => slug === study.product);
+  const items = [{ name: 'Главная', href: home, path: '/' },
+    { name: 'Кейсы', href: '../', path: casesPath }, { name: study.title, path }];
+  const body = primaryHeader(home, { contact: '#contact' }) + `<main id="main">
+  ${caseStory(study, home, breadcrumbs(items))}
+  ${caseDemo(study, product, home, labShell(product))}
+  ${contactSection(product, study)}
+  ${otherCases(study, home)}
+</main>${footer(home, home)}`;
+
+  return page({ title: `${study.title} — кейс ${brand.name}`, description: study.description, path, prefix: home, body,
+    caseStyles: true, ogType: 'article', lab: product.lab, lead: showLeadForm,
+    schema: [
+      { '@type': 'Article', headline: study.title, articleSection: 'Кейсы', description: study.description,
+        url: siteBase + path, inLanguage: 'ru', mainEntityOfPage: { '@id': siteBase + path },
+        publisher: { '@id': siteBase + '/#studio' },
+        about: { '@type': 'WebPage', name: product.title, url: `${siteBase}/products/${product.slug}/` } },
+      breadcrumbSchema(items),
+    ],
+  });
+}
 
 const privacyPath = '/privacy.html';
 const privacyTitle = 'Политика конфиденциальности';
@@ -413,7 +481,15 @@ await write('products/project-map/index.html', `<!doctype html>
 `);
 await writeDemo({ ...serviceProduct, variant: 'board' }, 'project-map');
 
-const paths = ['/', ...products.map(({ slug }) => `/products/${slug}/`), privacyPath];
+await mkdir(new URL('cases/', output), { recursive: true });
+await write('cases/index.html', casesPage);
+for (const study of caseStudies) {
+  const directory = casePath(study).slice(1);
+  await mkdir(new URL(directory, output), { recursive: true });
+  await write(directory + 'index.html', casePage(study));
+}
+
+const paths = ['/', ...products.map(({ slug }) => `/products/${slug}/`), privacyPath, casesPath, ...caseStudies.map(casePath)];
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map((path) => `  <url><loc>${escapeHTML(siteBase + path)}</loc></url>`).join('\n')}

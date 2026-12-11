@@ -63,6 +63,22 @@ function initContactStatus() {
   window.setInterval(update, 30_000);
 }
 
+function initCaseDemo() {
+  const demo = document.querySelector('[data-case-demo]');
+  if (!demo) return;
+
+  function openFromHash() {
+    if (location.hash === '#demo') demo.open = true;
+  }
+
+  for (const link of document.querySelectorAll('a[href="#demo"]')) {
+    link.addEventListener('click', () => { demo.open = true; });
+  }
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
+}
+
 initMenu();
 initCalculator();
 initContactStatus();
+initCaseDemo();
