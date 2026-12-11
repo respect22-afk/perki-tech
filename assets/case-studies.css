@@ -139,7 +139,7 @@
 
 .case-demo__guide { display: grid; justify-items: start; gap: 6px; max-width: 53ch; }
 .case-demo__guide h3 { font-size: 1rem; letter-spacing: 0; }
-.case-demo__details summary {
+.case-demo__details > summary {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -151,12 +151,12 @@
   cursor: pointer;
   list-style: none;
 }
-.case-demo__details summary::-webkit-details-marker { display: none; }
-.case-demo__details summary::after { content: "+"; color: var(--accent); font: 700 1.2rem var(--mono); }
-.case-demo__details[open] summary::after { content: "−"; }
-.case-demo__details summary:is(:hover, :active) { background-color: var(--ink); color: var(--white); }
-.case-demo__details summary:is(:hover, :active)::after { color: inherit; }
-.case-demo__details summary:focus-visible { outline-color: var(--white); }
+.case-demo__details > summary::-webkit-details-marker { display: none; }
+.case-demo__details > summary::after { content: "+"; color: var(--accent); font: 700 1.2rem var(--mono); }
+.case-demo__details[open] > summary::after { content: "−"; }
+.case-demo__details > summary:is(:hover, :active) { background-color: var(--ink); color: var(--white); }
+.case-demo__details > summary:is(:hover, :active)::after { color: inherit; }
+.case-demo__details > summary:focus-visible { outline-color: var(--white); }
 .case-demo__details:not([open]) .case-demo__close, .case-demo__details[open] .case-demo__open { display: none; }
 [data-block="other-cases"] h2 { margin-bottom: 12px; }
 
