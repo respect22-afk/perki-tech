@@ -43,6 +43,12 @@
   border-color: var(--accent);
 }
 
+.lab-crm .crm-role .lab-button:enabled:is(:hover, :active) {
+  background: var(--white);
+  color: var(--ink);
+  border-color: var(--white);
+}
+
 .lab-crm .crm-role .lab-button:focus-visible {
   outline-color: var(--white);
 }
@@ -80,7 +86,8 @@
 .lab-crm .crm-metrics dt {
   color: var(--crm-muted);
   font-size: .875rem;
-  line-height: 1.3;
+  font-weight: 600;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -128,6 +135,8 @@
   cursor: pointer;
   font-weight: 700;
 }
+
+.lab-crm :is(.crm-extra, .crm-source, .crm-rules, .crm-team) > summary:is(:hover, :active) { color: var(--ink); }
 
 .lab-crm .crm-extra[open] > summary {
   margin-bottom: 12px;
@@ -224,6 +233,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.lab-crm .crm-text-button:is(:hover, :active) { color: var(--ink); text-decoration-thickness: 2px; }
 
 .lab-crm .crm-result-count {
   padding: 4px 12px 8px;
@@ -251,7 +261,11 @@
   font-size: .875rem;
 }
 
-.lab-crm .crm-record:hover strong {
+.lab-crm .crm-record:is(:hover, :active) {
+  background-color: color-mix(in srgb, var(--accent) 8%, var(--white));
+  border-left-color: var(--accent);
+}
+.lab-crm .crm-record:is(:hover, :active) strong {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

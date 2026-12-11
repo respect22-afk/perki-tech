@@ -46,17 +46,17 @@
 .product-showcase .actions { gap: 10px 12px; }
 .product-showcase .btn { padding-inline: clamp(12px, 1.6vw, 20px); }
 .product-showcase__details { background: transparent; color: var(--ink); border-color: currentColor; }
-.product-showcase__details:hover { color: var(--white); }
+.product-showcase__details:is(:hover, :active) { color: var(--white); }
 .product-showcase:is(.product-showcase--blue, .product-showcase--dark) .product-showcase__details { color: var(--white); }
-.product-showcase:is(.product-showcase--blue, .product-showcase--dark) .product-showcase__details:hover {
+.product-showcase:is(.product-showcase--blue, .product-showcase--dark) .product-showcase__details:is(:hover, :active) {
   color: var(--ink);
   background: var(--white);
   border-color: var(--white);
 }
 .product-showcase:is(.product-showcase--blue, .product-showcase--dark) .btn:focus-visible { outline-color: var(--white); }
 .product-showcase--blue .product-showcase__demo { color: var(--ink); background: var(--white); border-color: var(--white); }
-.product-showcase--blue .product-showcase__demo:hover { color: var(--white); background: var(--ink); border-color: var(--ink); }
-.product-showcase--dark .product-showcase__demo:hover { color: var(--ink); background: var(--white); border-color: var(--white); }
+.product-showcase--blue .product-showcase__demo:is(:hover, :active) { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.product-showcase--dark .product-showcase__demo:is(:hover, :active) { color: var(--ink); background: var(--white); border-color: var(--white); }
 .product-showcase--dark .interface-preview { border-color: var(--light-line); }
 
 @media (max-width: 830px) {

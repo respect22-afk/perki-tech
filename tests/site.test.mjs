@@ -11,6 +11,31 @@ import { products } from '../src/site.mjs';
 
 const read = (file) => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
+test('Открытая навигация сохраняет шесть разделов и корректные цели на всех страницах сайта', async () => {
+  const pages = [
+    { path: 'index.html', prefix: '' },
+    { path: 'privacy.html', prefix: './' },
+    { path: 'cases/index.html', prefix: '../', current: 'Кейсы', currentType: 'page' },
+    ...caseStudies.map(({ slug }) => ({ path: `cases/${slug}/index.html`, prefix: '../../', localContact: true, current: 'Кейсы' })),
+    ...products.map(({ slug }) => ({ path: `products/${slug}/index.html`, prefix: '../../', localContact: true, current: 'Решения' })),
+  ];
+  for (const { path, prefix, localContact, current, currentType = 'location' } of pages) {
+    const html = await read(path);
+    const navigation = html.match(/<nav[^>]*id="primary-nav"[^>]*>([\s\S]+?)<\/nav>/)?.[1];
+    assert.ok(navigation, path);
+    assert.doesNotMatch(html, /aria-controls="primary-nav"/, path);
+    const links = [...navigation.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(([, href, , label]) => [label.replaceAll('\u00a0', ' '), href]), [
+      ['Решения', prefix + '#solutions'], ['Кейсы', prefix + 'cases/'],
+      ['Подход', prefix + '#process'], ['Бизнес и технологии', prefix + '#insights'],
+      ['Возможности', prefix + '#services'], ['Контакты', (localContact ? '' : prefix) + '#contact'],
+    ], path);
+    assert.deepEqual(links.filter(([, , attributes]) => attributes.includes('aria-current='))
+      .map(([, , attributes, label]) => [label, attributes.match(/aria-current="([^"]+)"/)[1]]),
+      current ? [[current, currentType]] : [], path);
+  }
+});
+
 test('Контакты предлагают копирование адреса без почтового клиента, публичный приём закрыт', async () => {
   const pages = [await read('index.html')];
   for (const { slug } of products) {

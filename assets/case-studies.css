@@ -23,8 +23,8 @@
   background: var(--case-bg, var(--white));
   color: var(--case-fg, var(--ink));
 }
-.case-card--flow { --case-bg: var(--accent); --case-fg: var(--white); --case-edge: var(--accent); }
-.case-card--sales { --case-bg: var(--ink); --case-fg: var(--white); --case-edge: var(--ink); }
+.case-card--flow { --case-bg: var(--accent); --case-fg: var(--white); --case-edge: var(--accent); --case-feedback: var(--ink); }
+.case-card--sales { --case-bg: var(--ink); --case-fg: var(--white); --case-edge: var(--ink); --case-feedback: var(--accent); }
 .case-card__link {
   display: grid;
   align-content: start;
@@ -34,14 +34,22 @@
   text-decoration: none;
 }
 .case-card__link:focus-visible { outline-offset: -6px; }
-.case-card__link:hover .case-card__title { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+.case-card__link:active {
+  background-color: var(--case-feedback, color-mix(in srgb, var(--accent) 10%, var(--white)));
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.case-card__link:active .case-card__title { text-decoration: underline; text-underline-offset: .15em; }
+@media (hover: hover) {
+  .case-card__link:hover { background-color: var(--case-feedback, color-mix(in srgb, var(--accent) 8%, var(--white))); }
+  .case-card__link:hover .case-card__title { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+}
 .case-card__category { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font: 700 .8125rem/1.35 var(--mono); }
 .case-card__category b { padding: 3px 6px; background: var(--accent); color: var(--white); }
 .case-card--flow .case-card__category b { background: var(--white); color: var(--accent); }
 .case-card__visual { display: grid; align-content: center; gap: 7px; min-height: 84px; padding-block: 4px; }
 .case-card__metric { display: flex; align-items: end; flex-wrap: wrap; gap: 6px 12px; }
 .case-card__metric strong { font: 700 clamp(2.6rem, 5.2vw, 4.9rem)/.87 var(--sans); letter-spacing: -.075em; }
-.case-card__metric span { font-size: .875rem; font-weight: 700; }
+.case-card__metric span { font-size: .875rem; font-weight: 600; line-height: 1.35; }
 .case-card--schedule .case-card__metric strong { color: var(--accent); }
 .case-card__heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 7px; }
 .case-card__heading span { font-size: 1.35rem; line-height: 1; }
@@ -55,6 +63,7 @@
 .case-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .case-flow li { border-top: 2px solid currentColor; padding: 6px 4px 0 0; font-size: .875rem; font-weight: 700; }
 .case-card--sales .case-flow li:first-child { border-color: var(--accent); }
+.case-card--sales .case-card__link:is(:hover, :active) .case-flow li:first-child { border-color: currentColor; }
 .case-year { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .case-year li { border-top: 4px solid var(--line); }
 .case-year li:nth-child(-n + 4) { border-color: var(--accent); }
@@ -80,7 +89,7 @@
   line-height: 1;
   letter-spacing: -.045em;
 }
-.case-metrics dt { color: var(--muted); font-size: .875rem; }
+.case-metrics dt { color: var(--muted); font-size: .875rem; font-weight: 600; line-height: 1.35; }
 .case-narrative { padding-block: clamp(35px, 5.1vw, 80px); }
 .case-features { display: grid; gap: clamp(16px, 2.7vw, 33px); }
 .case-features h3 + :is(p, ul) { margin-top: 11px; }
@@ -145,6 +154,8 @@
 .case-demo__details summary::-webkit-details-marker { display: none; }
 .case-demo__details summary::after { content: "+"; color: var(--accent); font: 700 1.2rem var(--mono); }
 .case-demo__details[open] summary::after { content: "−"; }
+.case-demo__details summary:is(:hover, :active) { background-color: var(--ink); color: var(--white); }
+.case-demo__details summary:is(:hover, :active)::after { color: inherit; }
 .case-demo__details summary:focus-visible { outline-color: var(--white); }
 .case-demo__details:not([open]) .case-demo__close, .case-demo__details[open] .case-demo__open { display: none; }
 [data-block="other-cases"] h2 { margin-bottom: 12px; }

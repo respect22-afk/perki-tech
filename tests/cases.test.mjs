@@ -8,8 +8,8 @@ const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
 test('Кейсы: основное меню, компактный блок главной и отдельный каталог', async () => {
   const [home, catalog] = await Promise.all([read('index.html'), read('cases/index.html')]);
-  assert.match(home, /<nav[^>]+id="primary-nav"[\s\S]*?<a href="cases\/">Кейсы<\/a>[\s\S]*?<\/nav>/);
-  assert.match(catalog, /<a href="\.\.\/cases\/" aria-current="page">Кейсы<\/a>/);
+  assert.match(home, /<nav[^>]+id="primary-nav"[\s\S]*?<a href="cases\/" class="primary-nav__cases">Кейсы<\/a>[\s\S]*?<\/nav>/);
+  assert.match(catalog, /<a href="\.\.\/cases\/" class="primary-nav__cases" aria-current="page">Кейсы<\/a>/);
   const calculator = home.indexOf('data-block="calculator"');
   const listing = home.indexOf('data-block="cases"');
   const development = home.indexOf('data-block="development"');

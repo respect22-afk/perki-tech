@@ -1,24 +1,54 @@
-function initMenu() {
-  const button = document.querySelector('.menu');
+function initNavigation() {
   const navigation = document.getElementById('primary-nav');
-  if (!button || !navigation) return;
-  button.closest('.topbar')?.setAttribute('data-menu-ready', '');
+  if (!navigation) return;
+  const header = navigation.closest('.topbar');
 
-  function setExpanded(expanded) {
-    button.setAttribute('aria-expanded', String(expanded));
-    navigation.classList.toggle('is-open', expanded);
+  function measureHeader() {
+    const height = header.getBoundingClientRect().height + parseFloat(getComputedStyle(header).top);
+    document.documentElement.style.setProperty('--topbar-scroll-padding', Math.ceil(height) + 'px');
   }
 
-  button.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') === 'false'));
-  navigation.addEventListener('click', (event) => {
-    if (event.target.closest('a')) setExpanded(false);
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
-      setExpanded(false);
-      button.focus();
+  measureHeader();
+  new ResizeObserver(measureHeader).observe(header);
+  header.addEventListener('focusin', measureHeader);
+  header.addEventListener('focusout', () => requestAnimationFrame(measureHeader));
+
+  const pagePath = (path) => path.replace(/\/index\.html$/, '/');
+  const anchors = new Map();
+  for (const link of navigation.querySelectorAll('a[href]')) {
+    if (link.hash && pagePath(link.pathname) === pagePath(location.pathname)) {
+      anchors.set(link.hash.slice(1), link);
     }
-  });
+  }
+  const sections = [...document.querySelectorAll('main section[id]')].filter(section => anchors.has(section.id));
+  if (!sections.length) return;
+
+  const defaultLink = navigation.querySelector('[aria-current]');
+  const defaultType = defaultLink?.getAttribute('aria-current');
+  let current = defaultLink;
+  let frame = 0;
+
+  function updateCurrent() {
+    frame = 0;
+    const boundary = header.getBoundingClientRect().bottom + 24;
+    const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + document.documentElement.clientHeight) >= document.documentElement.scrollHeight;
+    const section = atBottom ? sections.at(-1) : sections.findLast(item => item.getBoundingClientRect().top <= boundary);
+    const next = section ? anchors.get(section.id) : defaultLink;
+    if (next === current) return;
+    current?.removeAttribute('aria-current');
+    next?.setAttribute('aria-current', section ? 'location' : defaultType);
+    current = next;
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(updateCurrent);
+  }
+
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate);
+  window.addEventListener('hashchange', scheduleUpdate);
+  window.addEventListener('pageshow', scheduleUpdate);
+  scheduleUpdate();
 }
 
 function initCalculator() {
@@ -112,7 +142,7 @@ function initEmailCopy() {
   }
 }
 
-initMenu();
+initNavigation();
 initCalculator();
 initContactStatus();
 initCaseDemo();

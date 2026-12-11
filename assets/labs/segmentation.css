@@ -37,7 +37,7 @@
   letter-spacing: -.05em;
 }
 .lab-segmentation .seg-metrics span,
-.lab-segmentation .seg-issues span { font-size: .875rem; overflow-wrap: anywhere; }
+.lab-segmentation .seg-issues span { font-size: .875rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .lab-segmentation .seg-analysis {
   display: grid;
   gap: 16px;

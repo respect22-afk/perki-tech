@@ -152,29 +152,27 @@ function breadcrumbSchema(items) {
   };
 }
 
-function primaryHeader(prefix = '', { catalog = false, contact = prefix + '#contact' } = {}) {
+function primaryHeader(prefix = '', {
+  current = '', currentType = 'location', contact = prefix + '#contact',
+  actionLabel = 'Обсудить задачу', actionTarget = contact,
+} = {}) {
+  const links = [
+    ['solutions', prefix + '#solutions', 'Решения'],
+    ['cases', prefix + 'cases/', 'Кейсы'],
+    ['process', prefix + '#process', 'Подход'],
+    ['insights', prefix + '#insights', 'Бизнес и технологии'],
+    ['services', prefix + '#services', 'Возможности'],
+    ['contact', contact, 'Контакты'],
+  ];
   return `<header class="topbar" data-block="navigation">
   <div class="wrap topbar__inner">
     ${wordmark(prefix || '#top')}
-    <button class="menu" type="button" aria-controls="primary-nav" aria-expanded="false">Меню</button>
     <nav class="primary-nav" id="primary-nav" aria-label="Основная навигация">
-      <a href="${prefix}#solutions">Решения</a>
-      <a href="${prefix}cases/"${catalog ? ' aria-current="page"' : ''}>Кейсы</a>
-      <a href="${prefix}#process">Подход</a>
-      <a href="${prefix}#insights">Бизнес и технологии</a>
-      <a href="${prefix}#services">Возможности</a>
-      <a class="primary-nav__contact" href="${contact}">Контакты</a>
+      ${links.map(([section, href, label]) => `<a href="${href}"${section === 'cases' ? ' class="primary-nav__cases"' : ''}${section === current ? ` aria-current="${currentType}"` : ''}>${heading(label)}</a>`).join('\n      ')}
     </nav>
-    <a class="btn topbar__cta" href="${contact}">Обсудить задачу</a>
+    <a class="btn topbar__cta" href="${actionTarget}">${actionLabel}</a>
   </div>
 </header>`;
-}
-
-function innerHeader(home, label, target) {
-  return `<header class="topbar" data-block="navigation"><div class="wrap topbar__inner topbar__inner--subpage">
-    ${wordmark(home)}
-    <a class="btn" href="${target}">${label}</a>
-  </div></header>`;
 }
 
 function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website' }) {
@@ -305,7 +303,7 @@ function productPage(product) {
     { name: product.title, path },
   ];
   const introStyle = { 'manager-desk': ' inner-hero--desk', calculators: ' inner-hero--calculation' }[product.slug] ?? '';
-  const body = `${innerHeader(home, 'Обсудить внедрение', adaptation)}
+  const body = `${primaryHeader(home, { current: 'solutions', contact: adaptation, actionLabel: 'Обсудить внедрение' })}
 <main id="main">
   <section class="section inner-hero${introStyle}" data-block="product-intro">
     <div class="wrap">
@@ -385,7 +383,7 @@ const casesPage = page({
   path: casesPath,
   prefix: '../',
   caseStyles: true,
-  body: primaryHeader('../', { catalog: true }) +
+  body: primaryHeader('../', { current: 'cases', currentType: 'page' }) +
     `<main id="main">${caseListing('../', { catalog: true, crumbs: breadcrumbs(catalogItems) })}</main>` +
     footer('../', '../'),
   schema: [
@@ -405,7 +403,7 @@ function casePage(study) {
   const product = products.find(({ slug }) => slug === study.product);
   const items = [{ name: 'Главная', href: home, path: '/' },
     { name: 'Кейсы', href: '../', path: casesPath }, { name: study.title, path }];
-  const body = primaryHeader(home, { contact: '#contact' }) + `<main id="main">
+  const body = primaryHeader(home, { current: 'cases', contact: '#contact' }) + `<main id="main">
   ${caseStory(study, home, breadcrumbs(items))}
   ${caseDemo(study, product, home, labShell(product))}
   ${contactSection(product)}
@@ -431,7 +429,7 @@ const privacyPage = page({
   title: `${privacyTitle} — ${brand.name}`,
   description: 'Политика обработки персональных данных при обращении в PERKI.',
   path: privacyPath,
-  body: innerHeader('./', 'На главную', './') + (await read('src/privacy.html'))
+  body: primaryHeader('./', { actionLabel: 'На главную', actionTarget: './' }) + (await read('src/privacy.html'))
     .replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems))
     .replace('{{PRIVACY_TEXT}}', () => showLeadForm
       ? `<p class="intro"><a class="text-link" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`

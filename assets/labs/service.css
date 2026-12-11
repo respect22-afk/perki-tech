@@ -86,6 +86,8 @@
   color: #fff;
 }
 
+.lab-service .service-tabs button:is(:hover, :active) { background-color: var(--ink); color: var(--white); }
+
 .lab-service .service-year {
   display: flex;
   align-items: center;
@@ -142,7 +144,8 @@
 
 .lab-service .service-metrics span {
   font-size: .875rem;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .lab-service .service-metrics strong {
@@ -312,6 +315,7 @@
   text-align: left;
   text-decoration: underline;
 }
+.lab-service .service-carry button:is(:hover, :active) { color: var(--ink); text-decoration-thickness: 2px; }
 .lab-service .service-footer {
   display: grid;
   gap: 8px;
