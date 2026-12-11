@@ -39,6 +39,7 @@ jobs:
       - name: Собрать файлы для публикации
         if: steps.pages.outcome == 'success'
         env:
+          LEAD_FORM_PUBLIC: ${{ vars.LEAD_FORM_PUBLIC }}
           LEAD_ENDPOINT: ${{ vars.LEAD_ENDPOINT }}
           LEAD_POLICY_URL: ${{ vars.LEAD_POLICY_URL }}
           LEAD_CONSENT_URL: ${{ vars.LEAD_CONSENT_URL }}

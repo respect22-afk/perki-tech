@@ -8,14 +8,14 @@ const MAX_AMOUNT = 100000000;
 const MODEL_NAMES = { modelA: 'А', modelB: 'Б' };
 const MODEL_FIELDS = {
   salary: { label: 'Оклад, ₽' },
-  rate: { label: 'Комиссия от факта, %', max: 100, step: 0.1 },
+  rate: { label: 'Ставка комиссии, %', max: 100, step: 0.1 },
   kpi: { label: 'Премия за 100% плана, ₽' },
   bonus: { label: 'Дополнительная премия, ₽' },
 };
 
 const fields = {
   plan: { label: 'План, ₽', min: 1 },
-  actual: { label: 'Факт, ₽' },
+  actual: { label: 'Фактический результат, ₽' },
   count: { label: 'Сотрудников в команде', max: 10000 },
 };
 for (const model of Object.keys(MODEL_NAMES)) {
@@ -93,7 +93,7 @@ export function mount(root, { preview = false, variant = 'employee' } = {}) {
     if (rateNote) {
       rateNote.textContent = errors['modelA.rate']
         ? 'Ставка комиссии задаётся в модели А.'
-        : `Комиссия составляет ${formatNumber.format(Number(raw['modelA.rate']))}% от факта.`;
+        : `Комиссия составляет ${formatNumber.format(Number(raw['modelA.rate']))}% от фактического результата.`;
     }
     for (const input of root.querySelectorAll('[data-number]')) {
       const error = errors[input.dataset.number];
@@ -107,12 +107,12 @@ export function mount(root, { preview = false, variant = 'employee' } = {}) {
     if (!models) {
       const reasons = Object.entries(errors).map(([key, error]) => {
         const model = key.split('.')[0];
-        const prefix = MODEL_NAMES[model] ? `Модель ${MODEL_NAMES[model]}. ` : '';
-        return `<li>${prefix}${fields[key].label}. ${error}</li>`;
+        const prefix = MODEL_NAMES[model] ? `Модель ${MODEL_NAMES[model]} · ` : '';
+        return `<li><strong>${prefix}${fields[key].label}</strong> — ${error}</li>`;
       });
       const hint = role === 'employee' && Object.keys(errors).some(key => key.startsWith('modelA.'))
         ? '<p>Параметры модели А можно исправить в режиме «Руководитель».</p>' : '';
-      target.innerHTML = `<div class="lab-kpi-invalid"><strong>Расчёт недоступен</strong><ul>${reasons.join('')}</ul>${hint}</div>`;
+      target.innerHTML = `<div class="lab-kpi-invalid"><strong>Проверьте значения для расчёта</strong><ul>${reasons.join('')}</ul>${hint}</div>`;
       return;
     }
 
@@ -134,8 +134,8 @@ export function mount(root, { preview = false, variant = 'employee' } = {}) {
 
     const delta = B.payroll - A.payroll;
     target.innerHTML = `<div class="lab-kpi-compare">
-      <div><span>ФОТ · модель А</span><strong>${rubles(A.payroll)}</strong><small>На сотрудника: ${rubles(A.total)}</small></div>
-      <div><span>ФОТ · модель Б</span><strong>${rubles(B.payroll)}</strong><small>На сотрудника: ${rubles(B.total)}</small></div>
+      <div><span>Фонд оплаты труда по модели А</span><strong>${rubles(A.payroll)}</strong><small>На сотрудника: ${rubles(A.total)}</small></div>
+      <div><span>Фонд оплаты труда по модели Б</span><strong>${rubles(B.payroll)}</strong><small>На сотрудника: ${rubles(B.total)}</small></div>
     </div>
     <p class="lab-kpi-delta">Разница Б − А: <strong>${delta > 0 ? '+' : ''}${rubles(delta)}</strong> за месяц</p>`;
   }
@@ -154,14 +154,14 @@ export function mount(root, { preview = false, variant = 'employee' } = {}) {
     </div>
     <div class="lab-kpi-content">
       <div class="lab-kpi-inputs">
-        <h3>${role === 'owner' ? 'Сценарий команды' : 'Результаты за месяц'}</h3>
+        <h3>${role === 'owner' ? 'Начисления команды' : 'Результаты за месяц'}</h3>
         <div class="lab-fields">${field('plan')}${field('actual')}${role === 'owner' ? field('count') : ''}</div>
         ${role === 'owner' ? `<div class="lab-kpi-models">${modelFields('modelA')}${modelFields('modelB')}</div>`
-          : '<p class="lab-note"><span data-kpi-rate></span> Премия за KPI растёт пропорционально выполнению плана до 120%.</p>'}
+          : '<p class="lab-note"><span data-kpi-rate></span> При расчёте премии учитывается до 120% выполнения плана.</p>'}
       </div>
       <div data-kpi-results aria-live="${preview ? 'off' : 'polite'}"></div>
     </div>
-    <p class="lab-note lab-kpi-disclosure">Каждое начисление округляется до копейки перед сложением. ФОТ показан без страховых взносов и налоговых удержаний.</p>`;
+    <p class="lab-note lab-kpi-disclosure">Суммы округляются до копеек перед сложением. Фонд оплаты труда указан без страховых взносов и налоговых удержаний.</p>`;
     update();
     if (preview) root.querySelectorAll('input, button').forEach(control => { control.disabled = true; });
     if (focus) root.querySelector(focus)?.focus();

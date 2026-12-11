@@ -1,19 +1,46 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { products } from '../src/site.mjs';
 
 const read = (file) => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
-test('Форма доступна на главной и всех страницах продуктов, точки входа ведут к ней', async () => {
+test('Контакты на главной и продуктовых страницах открывают письмо, форма скрыта', async () => {
   const home = await read('index.html');
-  assert.match(home, /<form class="lead-form" id="lead-form"/);
-  for (const { slug } of products) {
+  assert.match(home, /href="mailto:hello@perki\.tech">hello@perki\.tech/);
+  for (const { slug, title } of products) {
     const page = await read(`products/${slug}/index.html`);
-    assert.match(page, /href="#contact">Заказать адаптацию/);
+    assert.match(page, /href="#contact">Обсудить внедрение/);
+    const mailto = page.match(/href="(mailto:hello@perki\.tech\?subject=[^"]+)"/);
+    assert.ok(mailto, slug);
+    assert.equal(new URL(mailto[1]).searchParams.get('subject'), `Внедрение PERKI — ${title}`);
+    assert.ok(page.indexOf('id="contact"') < page.indexOf('Другие решения'), slug);
+    assert.doesNotMatch(page, /id="lead-form"|lead-form\.mjs/);
+    assert.match(page, /Ежедневно с 05:00 до 18:00 МСК/);
+  }
+  assert.doesNotMatch(home, /id="lead-form"|lead-form\.mjs/);
+});
+
+test('Форма доступна в сборке с явным включением и сохраняет выбор продукта', async (t) => {
+  const output = await mkdtemp(join(tmpdir(), 'perki-lead-preview-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  const builder = fileURLToPath(new URL('../build.mjs', import.meta.url));
+  await promisify(execFile)(process.execPath, [builder, '--output', output], {
+    env: { ...process.env, LEAD_FORM_PUBLIC: 'true', LEAD_ENDPOINT: 'https://example.test/leads',
+      LEAD_CONSENT_URL: 'https://example.test/consent', LEAD_POLICY_URL: 'https://example.test/policy',
+      LEAD_CONSENT_VERSION: 'preview-1' },
+  });
+  const paths = ['index.html', ...products.map(({ slug }) => `products/${slug}/index.html`)];
+  for (const [index, path] of paths.entries()) {
+    const page = await readFile(join(output, path), 'utf8');
     assert.match(page, /<form class="lead-form" id="lead-form"/);
-    assert.ok(page.includes(`<option value="${slug}" selected>`), slug);
-    assert.doesNotMatch(page, /mailto:/);
+    assert.match(page, /type="module" src="[^"]*lead-form\.mjs/);
+    if (index > 0) assert.ok(page.includes(`<option value="${products[index - 1].slug}" selected>`), path);
   }
 });
 
@@ -47,13 +74,16 @@ test('Маршруты: калькулятор стартует в режиме 
 });
 
 test('Продуктовые страницы: сразу после описания идёт инструкция и рабочее демо', async () => {
-  for (const { slug, demoGuide } of products) {
+  for (const { slug, demoSteps } of products) {
     const page = await read(`products/${slug}/index.html`);
     const blocks = [...page.matchAll(/<section\b[^>]*\bdata-block="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
     assert.deepEqual(blocks.slice(0, 2).map(([, name]) => name), ['product-intro', 'product-demo'], slug);
     const demo = blocks[1][2];
-    const guide = demo.indexOf(demoGuide);
-    assert.ok(guide !== -1 && guide < demo.indexOf('data-lab-live'), slug);
+    assert.ok(demoSteps.length >= 2 && demoSteps.length <= 3, slug);
+    for (const step of demoSteps) {
+      const guide = demo.indexOf(`<li>${step}</li>`);
+      assert.ok(guide !== -1 && guide < demo.indexOf('data-lab-live'), slug);
+    }
     assert.match(demo, /Сбросить демо/);
     assert.equal([...page.matchAll(/\bdata-lab-live\b/g)].length, 1, slug);
     assert.doesNotMatch(page, /Скриншоты интерфейса|data-(?:product-gallery|gallery-shot)|assets\/screens\/|<img\b/, slug);

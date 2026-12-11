@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brand, products } from './src/site.mjs';
+import { contacts } from './src/contacts.mjs';
 import { interfacePreview } from './src/previews.mjs';
 import { leadSchedule } from './src/lead-schedule.mjs';
 
@@ -21,14 +22,18 @@ const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
 
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const write = (path, content) => writeFile(new URL(path, output), content);
-const leadTemplate = await read('src/lead-form.html');
+const showLeadForm = process.env.LEAD_FORM_PUBLIC === 'true';
+const leadTemplate = showLeadForm ? await read('src/lead-form.html') : '';
 const leadConfig = {
   endpoint: process.env.LEAD_ENDPOINT || '',
   policy: process.env.LEAD_POLICY_URL || '',
   consent: process.env.LEAD_CONSENT_URL || '',
   version: process.env.LEAD_CONSENT_VERSION || '',
 };
-if (Object.values(leadConfig).some(Boolean)) {
+if (showLeadForm) {
+  if (!Object.values(leadConfig).every(Boolean)) {
+    throw new Error('Для публикации формы заполните LEAD_ENDPOINT, LEAD_POLICY_URL, LEAD_CONSENT_URL и LEAD_CONSENT_VERSION.');
+  }
   for (const key of ['endpoint', 'policy', 'consent']) {
     const url = new URL(leadConfig[key]);
     const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
@@ -71,6 +76,12 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function heading(value) {
+  return escapeHTML(value
+    .replace(/(?<!\S)([авикосу]|во|до|за|из|ко|на|не|но|об|от|по|со) (?=\S)/giu, '$1\u00a0')
+    .replace(/(?<=\p{L})-(?=\p{L})/gu, '\u2011'));
+}
+
 function wordmark(home) {
   return `<a class="wordmark" href="${home}" aria-label="${escapeHTML(brand.name)} — главная">${escapeHTML(brand.wordmark)}<span aria-hidden="true">.</span></a>`;
 }
@@ -79,11 +90,11 @@ function footer(home = './', prefix = '') {
   return `<footer class="footer" data-block="footer">
   <div class="wrap footer__grid">
     ${wordmark(home)}
-    <p>${escapeHTML(brand.name)}<br>${escapeHTML(brand.slogan)}</p>
+    <p>${escapeHTML(brand.slogan)}</p>
     <nav aria-label="Навигация в подвале">
       <a href="${home}#solutions">Решения</a>
       <a href="${home}#services">Возможности</a>
-      <a href="${home}#insights">Материалы</a>
+      <a href="${home}#insights">Бизнес и технологии</a>
       <a href="${prefix}privacy.html">Конфиденциальность</a>
     </nav>
     <small>© <span id="year">${new Date().getFullYear()}</span> ${escapeHTML(brand.name)}. Информация на сайте не является публичной офертой.</small>
@@ -95,7 +106,7 @@ function heroShowcase() {
   const slides = products.filter(product => product.showcase);
   return `<div class="hero-showcase" data-showcase role="region" aria-label="Витрина продуктов PERKI">
   <div class="hero-showcase__stage" id="hero-interface">
-    ${slides.map(({ slug, title, preview }, index) => `<article class="hero-showcase__slide" data-showcase-slide data-title="${escapeHTML(title)}"${index ? ' hidden' : ''}>
+    ${slides.map(({ slug, title, preview }, index) => `<article class="hero-showcase__slide" data-showcase-slide data-title="${heading(title)}"${index ? ' hidden' : ''}>
       <a class="hero-showcase__screen" href="products/${slug}/" aria-label="${escapeHTML(title)}">${interfacePreview(preview)}</a>
     </article>`).join('\n    ')}
   </div>
@@ -105,7 +116,7 @@ function heroShowcase() {
     </div>
     <button type="button" data-showcase-motion aria-label="Остановить автоматическую смену">Пауза</button>
   </div>
-  <p class="hero-showcase__caption" data-showcase-caption><a class="text-link" data-showcase-link href="products/${slides[0].slug}/">${escapeHTML(slides[0].title)}</a><span>Интерфейс демоверсии</span></p>
+  <p class="hero-showcase__caption" data-showcase-caption><a class="text-link" data-showcase-link href="products/${slides[0].slug}/">${heading(slides[0].title)}</a><span>Интерфейс демо</span></p>
   <p class="hero-showcase__status" data-showcase-status aria-live="polite" aria-atomic="true"></p>
 </div>`;
 }
@@ -113,23 +124,23 @@ function heroShowcase() {
 function productCards() {
   const layouts = [
     'product-showcase--blue', 'product-showcase--reverse',
-    'product-showcase--dark product-showcase--wide', 'product-showcase--blue product-showcase--split',
-    'product-showcase--reverse product-showcase--kpi', 'product-showcase--dark',
+    'product-showcase--dark', 'product-showcase--blue product-showcase--reverse',
+    '', 'product-showcase--dark product-showcase--reverse',
   ];
-  return products.map(({ slug, category, title, description, benefit, preview }, index) => `<article class="product-showcase ${layouts[index]}" aria-labelledby="product-${slug}" data-product-card>
+  return products.map(({ slug, category, title, summary, outcome, preview }, index) => `<article class="product-showcase ${layouts[index]}" aria-labelledby="product-${slug}" data-product-card>
   <div class="product-showcase__body">
     <p class="product-showcase__label"><span class="product-showcase__number">${String(index + 1).padStart(2, '0')}</span><span>${escapeHTML(category)}</span></p>
-    <h3 id="product-${slug}">${escapeHTML(title)}</h3>
+    <h3 id="product-${slug}">${heading(title)}</h3>
     <div class="product-showcase__info">
-      <p>${escapeHTML(description)}</p>
-      <p class="product-showcase__benefit"><strong>Польза для бизнеса</strong>${escapeHTML(benefit)}</p>
+      <p>${escapeHTML(summary)}</p>
+      <p class="product-showcase__benefit">${escapeHTML(outcome)}</p>
       <div class="actions">
-        <a class="btn product-showcase__details" href="products/${slug}/" aria-label="Подробнее: ${escapeHTML(title)}">Подробнее</a>
         <a class="btn product-showcase__demo" href="products/${slug}/#demo" aria-label="Попробовать демо: ${escapeHTML(title)}">Попробовать демо</a>
+        <a class="btn product-showcase__details" href="products/${slug}/" aria-label="Подробнее: ${escapeHTML(title)}">Подробнее</a>
       </div>
     </div>
   </div>
-  <figure class="product-showcase__visual">${interfacePreview(preview)}<figcaption>Интерфейс демоверсии</figcaption></figure>
+  <figure class="product-showcase__visual">${interfacePreview(preview)}</figure>
 </article>`).join('\n');
 }
 
@@ -196,22 +207,43 @@ ${body}
 `;
 }
 
-function leadSection(prefix, product) {
+function leadForm(product) {
   const options = ['<option value="">Не выбрано</option>', ...products.map(({slug, title}) =>
     `<option value="${escapeHTML(slug)}"${slug === product?.slug ? ' selected' : ''}>${escapeHTML(title)}</option>`)];
-  const policies = leadConfig.endpoint
-    ? `<a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.consent)}">Текст согласия</a>
-       <a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.policy)}">Политика конфиденциальности</a>`
-    : `<a class="text-link policy-link" href="${prefix}privacy.html">Политика конфиденциальности</a>`;
+  const policies = `<a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.consent)}">Текст согласия</a>
+       <a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.policy)}">Политика конфиденциальности</a>`;
   return leadTemplate
-    .replace('{{LEAD_HOURS}}', `Ежедневно, ${leadSchedule.opens}–${leadSchedule.closes} МСК. В рабочее время отвечаем в течение ${leadSchedule.replyMinutes} минут.`)
     .replace('{{LEAD_ENDPOINT}}', () => escapeHTML(leadConfig.endpoint))
     .replace('{{LEAD_CONSENT_VERSION}}', escapeHTML(leadConfig.version))
-    .replace('{{LEAD_STATUS}}', leadConfig.endpoint
-      ? 'Для отправки заявки нужен JavaScript.'
-      : 'Онлайн-приём заявок временно недоступен.')
     .replace('{{LEAD_PRODUCTS}}', options.join('\n            '))
     .replace('{{LEAD_POLICIES}}', () => policies);
+}
+
+function contactSection(product) {
+  const { email, phone, whatsapp, telegram, max } = contacts;
+  const { opens, closes, timeZone, replyMinutes } = leadSchedule;
+  const lines = [
+    ...(phone ? [[phone, `tel:${phone}`]] : []),
+    ['WhatsApp Business', whatsapp], ['Telegram', telegram], ['MAX', max],
+  ].filter(([, href]) => href);
+  const subject = product ? `?subject=${encodeURIComponent(`Внедрение PERKI — ${product.title}`)}` : '';
+  return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
+    <div class="wrap section-grid">
+      <div>
+        <h2 id="contact-title">${product ? 'Обсудим внедрение' : 'Обсудим вашу задачу'}</h2>
+        <p class="intro">${product ? 'Расскажите, как устроена работа сейчас и что нужно учесть при адаптации решения.' : 'Расскажите, как устроен процесс и что хотите упростить.'}</p>
+      </div>
+      <div class="contact-panel">
+        <div class="actions">
+          <a class="btn contact-email" href="mailto:${escapeHTML(email + subject)}">${escapeHTML(email)}</a>
+          ${lines.map(([label, href]) => `<a class="text-link" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}
+        </div>
+        <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
+        <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
+        ${showLeadForm ? leadForm(product) : ''}
+      </div>
+    </div>
+  </section>`;
 }
 
 function labShell(product) {
@@ -229,10 +261,10 @@ function productDemo(product) {
   return `<section class="section section--blue" id="demo" data-block="product-demo" aria-labelledby="demo-title">
     <div class="wrap">
       <div class="section-heading">
-        <h2 id="demo-title">Демо в браузере</h2>
+        <h2 id="demo-title">Попробуйте демо</h2>
         <div class="product-demo__guide">
-          <p class="intro">${escapeHTML(product.demoGuide)}</p>
-          <p class="lab-note">Данные вымышлены. Кнопка «Сбросить демо» возвращает исходные данные.</p>
+          <ol>${product.demoSteps.map(step => `<li>${escapeHTML(step)}</li>`).join('')}</ol>
+          <p class="lab-note">Данные вымышлены. Чтобы начать заново, нажмите «Сбросить демо».</p>
         </div>
       </div>
       ${labShell(product)}
@@ -249,44 +281,49 @@ function productPage(product) {
     { name: 'Решения', href: home + '#solutions', path: '/#solutions' },
     { name: product.title, path },
   ];
-  const body = `${innerHeader(home, 'Обсудить адаптацию', adaptation)}
+  const introStyle = { 'manager-desk': ' inner-hero--desk', calculators: ' inner-hero--calculation' }[product.slug] ?? '';
+  const body = `${innerHeader(home, 'Обсудить внедрение', adaptation)}
 <main id="main">
-  <section class="section inner-hero" data-block="product-intro">
+  <section class="section inner-hero${introStyle}" data-block="product-intro">
     <div class="wrap">
       ${breadcrumbs(items)}
       <p class="kicker">${escapeHTML(product.category)}</p>
-      <h1>${escapeHTML(product.title)}</h1>
+      <h1>${heading(product.title)}</h1>
       <div class="section-heading">
-        <p class="intro">${escapeHTML(product.description)}</p>
-        <div class="actions"><a class="btn" href="#demo">Попробовать демо</a><a class="text-link" href="${adaptation}">Заказать адаптацию</a></div>
+        <p class="intro">${escapeHTML(product.summary)}</p>
+        <div class="actions"><a class="btn" href="#demo">Попробовать демо</a><a class="text-link" href="${adaptation}">Обсудить внедрение</a></div>
       </div>
+      <dl class="product-facts">
+        <div><dt>Кому подойдёт</dt><dd>${escapeHTML(product.audience)}</dd></div>
+        <div><dt>Результат для бизнеса</dt><dd>${escapeHTML(product.outcome)}</dd></div>
+      </dl>
     </div>
   </section>
   ${productDemo(product)}
   <section class="section" id="scenario" data-block="product-features">
     <div class="wrap section-grid">
       <div>
-        <p class="kicker">Изучить</p><h2>Бизнес-задача</h2>
+        <h2>Как это работает</h2>
         <p class="intro">${escapeHTML(product.task)}</p>
-        <div class="product-notes"><h3>Сценарий применения</h3><p class="intro">${escapeHTML(product.scenario)}</p></div>
+        <div class="product-notes"><h3>Пример</h3><p class="intro">${escapeHTML(product.scenario)}</p></div>
       </div>
       <div>
-        <h3>Возможности продукта</h3>
+        <h3>Возможности</h3>
         <ul class="feature-list">${product.features.map((feature) => `<li>${escapeHTML(feature)}</li>`).join('')}</ul>
         <div class="faq-list product-notes">${product.notes.map(([question, answer]) => `<details><summary>${escapeHTML(question)}</summary><p>${escapeHTML(answer)}</p></details>`).join('')}</div>
       </div>
     </div>
   </section>
+  ${contactSection(product)}
   <section class="section section--dark" data-block="product-links">
     <div class="wrap section-grid">
       <h2>Другие решения</h2>
       <ul class="feature-list">${products.filter((item) => item !== product).map((item) => `<li><a class="text-link" href="../${item.slug}/">${escapeHTML(item.title)}</a></li>`).join('')}</ul>
     </div>
   </section>
-  ${leadSection(home, product)}
 </main>
 ${footer(home, home)}`;
-  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body, lab: product.lab, lead: true, schema: [
+  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body, lab: product.lab, lead: showLeadForm, schema: [
     { '@type': 'WebPage', name: product.title, description: product.description, url: siteBase + path, inLanguage: 'ru' },
     breadcrumbSchema(items),
   ] });
@@ -297,7 +334,7 @@ const home = (await read('src/home.html'))
   .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
   .replace('{{SOLUTIONS}}', productCards())
-  .replace('{{LEAD_SECTION}}', () => leadSection(''));
+  .replace('{{CONTACT_SECTION}}', contactSection());
 
 const homePage = page({
   title: `${brand.name} — ${brand.slogan}`,
@@ -305,7 +342,7 @@ const homePage = page({
   path: '/',
   body: home + footer(),
   showcase: true,
-  lead: true,
+  lead: showLeadForm,
   schema: [
     { '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan, description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/' },
     { '@type': 'WebSite', name: brand.name, url: siteBase + '/', inLanguage: 'ru', publisher: { '@id': siteBase + '/#studio' } },
@@ -322,9 +359,9 @@ const privacyPage = page({
   path: privacyPath,
   body: innerHeader('./', 'На главную', './') + (await read('src/privacy.html'))
     .replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems))
-    .replace('{{PRIVACY_TEXT}}', () => leadConfig.policy
+    .replace('{{PRIVACY_TEXT}}', () => showLeadForm
       ? `<p class="intro"><a class="text-link" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`
-      : '<p class="intro">Приём заявок на сайте временно закрыт. В этой версии форма не передаёт контактные данные.</p>') + footer(),
+      : `<p class="intro">Сайт не принимает заявки через форму. По вопросам об обработке данных напишите на <a class="text-link" href="mailto:${escapeHTML(contacts.email)}">${escapeHTML(contacts.email)}</a>.</p>`) + footer(),
   schema: [{ '@type': 'WebPage', name: privacyTitle, url: siteBase + privacyPath, inLanguage: 'ru' }, breadcrumbSchema(privacyItems)],
 });
 

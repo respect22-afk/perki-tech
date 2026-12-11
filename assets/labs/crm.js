@@ -117,7 +117,7 @@ function filtersMarkup(filters, owner) {
       ${select('status', 'Отработка', withAll('Все статусы', Object.entries(statuses)), filters.status)}
     </div>
     <details class="crm-extra">
-      <summary>Параметры CRM и сезонность</summary>
+      <summary>Воронка, этап и сезон</summary>
       <div class="crm-filter-grid">
         ${select('pipeline', 'Воронка CRM', withAll('Все воронки', labelValues(pipelines)), filters.pipeline)}
         ${select('stage', 'Этап CRM', withAll('Все этапы', labelValues(stages)), filters.stage)}
@@ -153,7 +153,7 @@ function resultsList(records, city, selected, drafts) {
 
 function recordPanel(record, owner, draft) {
   if (!record) return `<section class="crm-detail crm-detail--empty" aria-label="Карточка сделки">
-    <h3>Карточка сделки</h3><p class="lab-note">Выберите сделку в списке, чтобы увидеть исходные сведения и запланировать следующий контакт.</p>
+    <h3>Карточка сделки</h3><p class="lab-note">Откройте сделку из списка, чтобы посмотреть её историю или назначить следующий звонок.</p>
   </section>`;
 
   const edited = { ...record, ...draft };
@@ -170,12 +170,12 @@ function recordPanel(record, owner, draft) {
         ${owner ? select('assigned', 'Назначить менеджера', [['', 'Без ответственного'], ...Object.entries(managers)], edited.manager) : ''}
       </div>
       <label class="lab-field"><span>Результат разговора</span><textarea rows="3" name="note" maxlength="240" placeholder="Зафиксируйте договорённость"${edited.status === 'closed' ? ' required' : ''}>${escapeHTML(edited.note)}</textarea></label>
-      <p class="lab-note" data-crm-draft${draft ? '' : ' hidden'}>Черновик сохраняется при переходах внутри демо. Нажмите «Сохранить отработку», чтобы применить изменения.</p>
+      <p class="lab-note" data-crm-draft${draft ? '' : ' hidden'}>Черновик остаётся в демо при смене карточки. Чтобы обновить сделку, нажмите «Сохранить результат».</p>
       <p class="crm-edit-error" id="crm-edit-error-${record.id}" data-crm-error role="alert"></p>
-      <button class="lab-button lab-button--primary" type="submit">Сохранить отработку</button>
+      <button class="lab-button lab-button--primary" type="submit">Сохранить результат</button>
     </form>
     <details class="crm-source">
-      <summary>Показать исходную сделку CRM</summary>
+      <summary>Данные из CRM</summary>
       <p class="lab-note">Демонстрационная карточка ${record.id} · ${escapeHTML(record.pipeline)} · ${escapeHTML(record.stage)}. При интеграции здесь будет ссылка на сделку в CRM заказчика.</p>
     </details>
   </section>`;
@@ -193,7 +193,7 @@ function teamPanel(records) {
     <ul>${[...Object.entries(managers), ['', 'Без ответственного']].map(([id, name]) =>
       `<li><span>${name}</span><strong>${records.filter(({ manager }) => manager === id).length}</strong></li>`
     ).join('')}</ul>
-    <p class="lab-note">Для назначения сотрудника откройте нужную сделку.</p>
+    <p class="lab-note">Чтобы назначить ответственного, откройте сделку.</p>
   </details>`;
 }
 
@@ -317,7 +317,7 @@ export function mount(root, options = {}) {
       </div>
     </div>
     <div class="crm-body">
-      <p class="lab-note crm-role-note">${owner ? 'Владелец видит всю учебную базу и назначает ответственных.' : 'Менеджер 01 видит и обновляет только назначенные ему сделки.'} Роли переключают представление в демоверсии.</p>
+      <p class="lab-note crm-role-note">${owner ? 'Владелец видит все сделки и назначает ответственных.' : 'Менеджер видит и обновляет свои сделки.'}</p>
       ${metrics(rows)}
       ${filtersMarkup(state.filters, owner)}
       <div class="crm-workspace">
@@ -335,18 +335,18 @@ export function mount(root, options = {}) {
           <summary>Правила работы с базой</summary>
           <ol>
             <li>Выберите отрасль и вид работ или категорию товара. Проверьте город и историю сделки перед звонком.</li>
-            <li>Назначьте ответственного и зафиксируйте результат разговора. Для сезонного запроса укажите следующую дату.</li>
-            <li>Переводите запись в «Отработано», когда результат контакта внесён в карточку.</li>
+            <li>Назначьте ответственного и запишите, о чём договорились. Если клиент просит связаться в следующем сезоне, укажите дату.</li>
+            <li>Выбирайте статус «Отработано» после того, как записали результат разговора.</li>
           </ol>
         </details>
         ${owner ? teamPanel(records) : ''}
       </div>
       <div class="crm-actions">
-        <button class="lab-button" type="button" data-crm-export${rows.length ? '' : ' disabled'}>Выгрузить выборку CSV</button>
+        <button class="lab-button" type="button" data-crm-export${rows.length ? '' : ' disabled'}>Выгрузить выборку в CSV</button>
         <button class="lab-button" type="button" data-crm-clear>Очистить фильтры</button>
         <button class="lab-button" type="button" data-crm-reset>Сбросить демо</button>
       </div>
-      <p class="lab-note crm-message" role="status">${escapeHTML(state.message || 'Учебные данные. Изменения действуют до сброса или перезагрузки страницы.')}</p>
+      <p class="lab-note crm-message" role="status">${escapeHTML(state.message || 'Данные вымышлены. При сбросе или перезагрузке страницы вернётся исходная выборка.')}</p>
     </div>`;
     root.querySelector('.crm-extra').open = state.extra;
     root.querySelector('.crm-rules').open = state.rules;

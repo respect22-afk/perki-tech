@@ -9,7 +9,9 @@
 .section--dark .calculator { border-color: var(--white); }
 .section--dark .calculator__inputs { background: var(--white); color: var(--ink); }
 
-.product-demo__guide .lab-note { max-width: 46ch; margin-top: 8px; color: inherit; }
+.product-demo__guide ol { display: grid; gap: 4px; max-width: 50ch; padding-left: 1.35em; }
+.product-demo__guide .lab-note { max-width: 50ch; margin-top: 9px; color: inherit; }
+.product-demo__guide li::marker { font-weight: 700; }
 .section--dark .feature-list li { border-color: var(--light-line); }
 .lab-shell { color: var(--ink); background: var(--white); border: 1px solid var(--ink); margin-top: 28px; min-width: 0; }
 .lab-shell__bar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; background: var(--ink); color: var(--white); padding: 12px clamp(14px, 2.2vw, 29px); }

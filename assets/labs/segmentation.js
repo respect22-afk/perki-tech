@@ -86,7 +86,7 @@ function segmentOverview(rows, grouping) {
   const max = grouped[0].service + grouped[0].goods;
   return `<div class="seg-analysis">
     <div class="seg-analysis__heading">
-      <h4>${grouping === 'industry' ? 'Структура по отраслям' : 'Виды работ и категории товаров'}</h4>
+      <h4>${grouping === 'industry' ? 'Клиенты по отраслям' : 'Виды работ и категории товаров'}</h4>
       <div class="seg-legend"><span>Услуги</span><span>Товары</span></div>
     </div>
     <ul class="seg-bars">
@@ -108,9 +108,9 @@ function qualityOverview(rows) {
     <div class="seg-issues" aria-label="Типы замечаний">
       ${types.map(([label, count]) => `<div><span>${label}</span><strong>${count}</strong></div>`).join('')}
     </div>
-    <p class="lab-note">Одна запись может иметь несколько замечаний. Повтор кода клиента требует сверки с исходной сделкой.</p>
-    ${reviewed.length ? `<div class="lab-scroll seg-scroll"><table class="lab-table">
-      <caption>Записи к проверке</caption><thead><tr><th scope="col">Запись</th><th scope="col">Код клиента</th><th scope="col">Замечания</th></tr></thead>
+    <p class="lab-note">У записи может быть несколько замечаний. Если код клиента повторяется, сверьте сделки в CRM.</p>
+    ${reviewed.length ? `<div class="lab-scroll seg-scroll" tabindex="0" role="region" aria-label="Записи с замечаниями"><table class="lab-table">
+      <caption>Записи с замечаниями</caption><thead><tr><th scope="col">Запись</th><th scope="col">Код клиента</th><th scope="col">Замечания</th></tr></thead>
       <tbody>${reviewed.map(([row, found]) => `<tr><th scope="row">${row.id}</th><td>${row.client}</td><td>${found.map((key) => issueLabels[key]).join(', ')}</td></tr>`).join('')}</tbody>
     </table></div>` : '<p class="seg-empty">В выбранных записях замечаний нет.</p>'}
   </div>`;
@@ -123,9 +123,9 @@ function recommendations(rows) {
   return `<aside class="seg-next">
     <span>Следующий шаг</span>
     <p>${flagged
-      ? `Сверьте записи с замечаниями (${flagged}) в разделе «Качество данных», затем уточните классификацию.`
-      : 'Проверьте единообразие названий перед передачей сегментов в работу.'}</p>
-    ${next ? `<p>Один из крупнейших сегментов выборки — «${next.label}» (${next.service + next.goods} записей). С него можно начать проверку спроса.</p>` : ''}
+      ? 'Перед передачей списка менеджерам проверьте записи с замечаниями.'
+      : 'Проверьте, что одинаковые отрасли и услуги названы одинаково.'}</p>
+    ${next ? `<p>Один из крупнейших сегментов: «${next.label}». Записей в нём: ${next.service + next.goods}.</p>` : ''}
   </aside>`;
 }
 
@@ -199,7 +199,7 @@ export function mount(root, { preview = false, variant = 'segments' } = {}) {
       </div>
       <button class="lab-button" type="button" data-seg-reset>Сбросить демо</button>
     </div>
-    <p class="lab-note" data-seg-message role="status">${message ?? 'Синтетические данные показывают пример выборки и проверки.'}</p>`;
+    <p class="lab-note" data-seg-message role="status">${message ?? 'Для проверки сегментов используется учебная база.'}</p>`;
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
   }
 

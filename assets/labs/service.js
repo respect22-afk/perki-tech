@@ -248,9 +248,9 @@ function boardView(projects, { year, preview, focusMonth }) {
   return `<div class="service-board">
     <div class="service-view-heading">
       <div><h4>План-график на 12 месяцев</h4>
-        <p>Карточки стоят в месяце начала. Переходящие работы отмечены в следующих месяцах.</p></div>
+        <p>Карточка находится в месяце начала работ. Если работы продолжаются, они отмечены и в следующих месяцах.</p></div>
       ${preview ? '' : `<div class="service-board__navigation">
-        <label class="lab-field">К месяцу <select data-service-field="jump-month">
+        <label class="lab-field">Перейти к месяцу <select data-service-field="jump-month">
           ${MONTHS.map((month, index) => option(index, month, focusMonth)).join('')}
         </select></label>
       </div>`}
@@ -268,12 +268,12 @@ function editorMarkup(item) {
   return `<form class="service-edit" data-service-form="edit">
     <div class="service-dialog__head"><strong id="service-dialog-title">${title}</strong><button type="button" class="lab-button" data-service-action="close">Закрыть</button></div>
     <div class="service-dialog__body">
-      <p class="lab-note">Вводите вымышленные реквизиты. Изменения действуют в текущем сеансе.</p>
+      <p class="lab-note">Используйте вымышленные данные. При перезагрузке изменения сбросятся.</p>
       <fieldset><legend>Объект и работы</legend><div class="service-form-grid">
-        ${textControl(item, 'company', 'Компания / заказчик', true)}
+        ${textControl(item, 'company', 'Заказчик', true)}
         ${textControl(item, 'title', 'Название объекта', true)}
         <label class="lab-field">Город<select name="city" required>${Object.entries(cities).map(([id, entry]) => option(id, entry.label, item.city)).join('')}</select></label>
-        ${textControl(item, 'address', 'Адрес / ориентир')}
+        ${textControl(item, 'address', 'Адрес или ориентир')}
         ${textControl(item, 'work', 'Вид работ', true)}
         <label class="lab-field">Статус<select name="status">${Object.entries(STATUSES).map(([id, label]) => option(id, label, item.status)).join('')}</select></label>
       </div></fieldset>
@@ -281,12 +281,12 @@ function editorMarkup(item) {
         ${textControl(item, 'sales', 'Менеджер продаж')}
         ${textControl(item, 'service', 'Менеджер сервиса')}
         ${textControl(item, 'lead', 'Бригадир')}
-        ${textControl(item, 'crew', 'Бригада / исполнители')}
+        ${textControl(item, 'crew', 'Бригада или исполнители')}
       </div></fieldset>
-      <fieldset><legend>Сроки и экономика</legend><div class="service-form-grid">
+      <fieldset><legend>Даты и расходы</legend><div class="service-form-grid">
         <label class="lab-field">Начало работ<input name="start" type="date" min="2000-01-01" max="2099-12-31" required value="${item.start}"></label>
         <label class="lab-field">Окончание работ<input name="end" type="date" min="2000-01-01" max="2099-12-31" required value="${item.end}"></label>
-        <label class="lab-field">Договор, ₽<input name="amount" type="number" min="0" max="1000000000" step="1" required value="${item.amount ?? 0}"></label>
+        <label class="lab-field">Сумма договора, ₽<input name="amount" type="number" min="0" max="1000000000" step="1" required value="${item.amount ?? 0}"></label>
         <label class="lab-field">Плановые прямые расходы, ₽<input name="cost" type="number" min="0" max="1000000000" step="1" required value="${item.cost ?? 0}"></label>
       </div></fieldset>
     </div>
@@ -303,7 +303,7 @@ function moveMarkup(item, year) {
     <div class="service-dialog__head"><strong id="service-dialog-title">Перенести объект</strong><button type="button" class="lab-button" data-service-action="close">Закрыть</button></div>
     <div class="service-dialog__body">
       <p><strong>${escapeHTML(item.title)}</strong></p>
-      <p class="lab-note">Сохраним длительность работ и, если возможно, день начала.</p>
+      <p class="lab-note">Длительность работ сохранится. Если в выбранном месяце нет нужного числа, работы начнутся в его последний день.</p>
       <div class="service-form-grid">
         <label class="lab-field">Месяц начала <select name="month">${MONTHS.map((month, index) => option(index, month, start.getUTCMonth())).join('')}</select></label>
         <label class="lab-field">Год <input name="year" type="number" value="${year}" min="2000" max="2099" required></label>
@@ -398,7 +398,7 @@ export function mount(root, { preview = false, variant } = {}) {
           <button type="button" class="lab-button" data-service-action="reset">Сбросить демо</button>
           <input type="file" accept=".json,application/json" data-service-field="import" aria-label="Файл демо-объектов" hidden>
         </div>
-        <p class="lab-note">Данные вымышлены. Импорт заменяет текущий набор; экспорт сохраняет его как JSON. Изменения остаются в браузере до перезагрузки.</p>
+        <p class="lab-note">Выгрузите JSON, чтобы сохранить набор объектов. При загрузке другого файла текущий набор заменится. Перезагрузка страницы вернёт исходные данные.</p>
       </div>`}
     </div>
     ${preview ? '' : `<dialog class="service-dialog" aria-labelledby="service-dialog-title"></dialog>

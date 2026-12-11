@@ -162,9 +162,12 @@
 .lab-sales .sales-dialog h4 { margin: 0 0 10px; font-size: 1.35rem; }
 .lab-sales .sales-dialog .sales-actions { gap: 8px; }
 .lab-sales .sales-comparison { margin-top: 16px; }
-.lab-sales .sales-comparison table { min-width: 360px; }
 .lab-sales .sales-comparison tr[data-manual] { background: var(--sales-tint); }
 .lab-sales .sales-comparison small { display: block; color: var(--muted, #454545); }
+
+@media (max-width: 520px) {
+  .lab-sales .sales-comparison :is(th, td) { padding-inline: 5px; }
+}
 
 .lab-sales.sales-preview .sales-section { padding: clamp(12px, 3cqw, 20px); }
 .lab-sales.sales-preview .sales-heading h3 { font-size: clamp(1rem, 4.5cqw, 1.45rem); }

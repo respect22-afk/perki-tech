@@ -24,7 +24,8 @@ node --test
 | `src/site.mjs` | Название, домен, слоган, логотип, палитра и данные каталога |
 | `src/home.html`, `src/privacy.html` | Секции главной и политики |
 | `assets/styles.css` | Сетка, типографика, компоненты и адаптация |
-| `assets/app.js`, `assets/showcase.js` | Меню, калькулятор времени, форма и переключение витрины |
+| `assets/app.js`, `assets/showcase.js` | Меню, калькулятор времени, время ответа и переключение витрины |
+| `src/contacts.mjs`, `src/lead-schedule.mjs` | Публичные каналы связи и московское расписание ответа |
 | `src/previews.mjs`, `assets/interface-preview.css`, `assets/product-showcase.css`, `assets/hero-showcase.css` | Миниатюры интерфейсов, каталог и первый экран |
 | `assets/labs.js`, `assets/labs.css`, `assets/labs/` | Пять независимых продуктовых модулей и их стили |
 | `tests/` | Регрессии расчётов, маршрутизации, валидации, выгрузки и сохранения редактируемых значений |
@@ -92,4 +93,6 @@ node build.mjs --output dist
 
 После проверки DNS и выпуска сертификата включите **Enforce HTTPS**. Проверьте, что `www.perki.tech` перенаправляет на `https://perki.tech`. [Поддомен www и HTTPS](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-an-apex-domain-and-the-www-subdomain-variant)
 
-Форма заявки отправляет данные в отдельный HTTPS-сервис при наличии публичных переменных сборки. [Настройка приёма заявок](docs/leads.md)
+В публичной сборке доступна ссылка на `hello@perki.tech`. Подтверждённые каналы добавляются в `src/contacts.mjs`. Для телефона используется международный формат E.164, для WhatsApp Business, Telegram и MAX — полные HTTPS-ссылки.
+
+Форма заявки скрыта по умолчанию. Явное включение формы требует отдельной конфигурации и проверки канала доставки. [Настройка приёма заявок](docs/leads.md)

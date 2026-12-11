@@ -41,5 +41,28 @@ function initCalculator() {
   update();
 }
 
+function initContactStatus() {
+  const status = document.querySelector('[data-contact-status]');
+  if (!status) return;
+  const { opens, closes, timeZone, replyMinutes } = status.dataset;
+  const clock = new Intl.DateTimeFormat('ru-RU', {
+    timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+
+  function update() {
+    const time = clock.format(new Date());
+    const reply = time >= closes
+      ? `Ответим завтра после ${opens} МСК.`
+      : time < opens
+        ? `Ответим сегодня после ${opens} МСК.`
+        : `Ответим в течение ${replyMinutes} минут.`;
+    if (status.textContent !== reply) status.textContent = reply;
+  }
+
+  update();
+  window.setInterval(update, 30_000);
+}
+
 initMenu();
 initCalculator();
+initContactStatus();

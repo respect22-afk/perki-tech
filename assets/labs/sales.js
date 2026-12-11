@@ -238,7 +238,7 @@ function navigator(state, preview) {
       <div><p class="sales-eyebrow">Сегментация</p><h3>Навигатор продаж</h3></div>
       <span class="sales-count">${results.length} из ${segments.length} сегментов</span>
     </div>
-    ${preview ? '' : '<p class="sales-copy">Выберите сегмент и перенесите контекст в чек-лист звонка.</p>'}
+    ${preview ? '' : '<p class="sales-copy">Найдите сегмент и нажмите «К звонку», чтобы открыть список вопросов.</p>'}
     ${fields}
     ${lines.length ? `<div class="lab-scroll sales-scroll" tabindex="0" role="region" aria-label="Сегменты продаж">
       <table class="lab-table sales-table"><thead><tr><th scope="col">Отрасль / сегмент</th><th scope="col">Сезон</th><th scope="col">Повод для контакта</th>${preview ? '' : '<th scope="col">Следующий шаг</th>'}</tr></thead>
@@ -248,7 +248,7 @@ function navigator(state, preview) {
         <td data-sales-column="Повод"><strong>${item.signal}</strong><small>${item.contact}</small></td>
         ${preview ? '' : `<td><button class="lab-button sales-quiet" type="button" data-sales-segment="${segments.indexOf(item)}" aria-label="К звонку: ${item.type}">К звонку</button></td>`}
       </tr>`).join('')}</tbody></table>
-    </div>` : '<p class="lab-note sales-note">Под этот набор фильтров нет сегментов. Измените один из критериев.</p>'}
+    </div>` : '<p class="lab-note sales-note">По этим фильтрам сегменты не найдены. Измените отрасль, сезон или другой фильтр.</p>'}
   </div>`;
 }
 
@@ -262,10 +262,10 @@ function checklist(state, kind) {
   const context = segment ? `<p class="lab-note sales-note"><strong>${segment.type} · ${segment.industry}</strong>${isCall ? `<br>${segment.signal}. Контакт: ${segment.contact.toLowerCase()}.` : ''}</p>` : '';
   return `<div class="sales-section">
     <div class="sales-heading">
-      <div><p class="sales-eyebrow">${isCall ? 'Квалификация' : 'Контроль полноты'}</p><h3>${isCall ? 'Первичный звонок' : 'Оценка ТЗ'}</h3></div>
+      <div><p class="sales-eyebrow">${isCall ? 'Чек-лист разговора' : 'Чек-лист условий'}</p><h3>${isCall ? 'Первичный звонок' : 'Оценка ТЗ'}</h3></div>
       <output class="sales-count" data-sales-progress>${done} из ${items.length}</output>
     </div>
-    <p class="sales-copy">${isCall ? 'Отмечайте вопросы, по которым получили ответ.' : 'Отмечайте подтверждённые условия для коммерческого расчёта.'}</p>
+    <p class="sales-copy">${isCall ? 'Отмечайте вопросы, на которые клиент уже ответил.' : 'Отметьте условия, которые клиент подтвердил.'}</p>
     ${context}
     <div class="sales-checks" role="group" aria-label="${isCall ? 'Вопросы первого звонка' : 'Требования к ТЗ'}">
       ${items.map(([name, hint], index) => `<label class="sales-check"><input type="checkbox" data-sales-check="${index}"${checks[index] ? ' checked' : ''}>
@@ -273,8 +273,8 @@ function checklist(state, kind) {
     </div>
     ${isCall ? `<label class="lab-field sales-field sales-notes">Следующий шаг
       <textarea data-sales-notes maxlength="600" rows="2" placeholder="Например, согласовать время следующего звонка. Используйте вымышленные данные.">${escapeHTML(draft.notes)}</textarea>
-    </label>` : `<p class="lab-note sales-note" data-sales-brief-note aria-live="polite">${done === items.length ? 'Исходные условия подтверждены.' : 'Неподтверждённые условия стоит уточнить перед отправкой предложения.'}</p>`}
-    ${!isCall && segment?.kind === 'trade' ? '<p class="lab-note sales-note">В демоверсии расчёт цены, трудоёмкости и заказ-наряд показаны на примере услуги.</p>' : ''}
+    </label>` : `<p class="lab-note sales-note" data-sales-brief-note aria-live="polite">${done === items.length ? 'Все условия подтверждены.' : 'Перед отправкой предложения уточните оставшиеся условия.'}</p>`}
+    ${!isCall && segment?.kind === 'trade' ? '<p class="lab-note sales-note">Калькуляция и заказ-наряд в демо используют пример из сферы услуг.</p>' : ''}
     <button class="lab-button lab-button--primary sales-main" type="button" data-sales-view="${isCall ? 'brief' : 'estimate'}">${isCall ? 'К оценке ТЗ' : segment?.kind === 'trade' ? 'К примеру расчёта услуги' : 'К расчёту'}</button>
   </div>`;
 }
@@ -301,7 +301,7 @@ function metrics(result, kind) {
   const values = valuesFor(result, kind);
   const rows = kind === 'estimate'
     ? [['profit', 'Валовая прибыль'], ['margin', 'Маржинальность'], ['profitability', 'Рентабельность затрат']]
-    : [['gap', 'К оценке продаж'], ['margin', 'Маржа по плану'], ['profit', 'Прибыль по плану']];
+    : [['gap', 'Отклонение от оценки'], ['margin', 'Маржа по плану'], ['profit', 'Прибыль по плану']];
   return `<div class="sales-results" role="region" aria-label="Результаты расчёта">
     <p class="sales-results-label">${kind === 'estimate' ? 'Прямая себестоимость' : 'Плановая себестоимость'}</p>
     <output class="sales-total" data-sales-output="cost">${values.cost ?? '—'}</output>
@@ -319,7 +319,7 @@ function estimateMarkup(state, preview) {
     ${preview ? `<div class="sales-preview-estimate">
       <dl class="sales-preview-inputs"><div><dt>Объём работ</dt><dd>${number.format(state.estimate.area)} м²</dd></div><div><dt>Цена предложения</dt><dd>${rubles(BigInt(state.estimate.price) * 100n)}</dd></div><div><dt>Маржинальность</dt><dd>${valuesFor(result, 'estimate').margin}</dd></div></dl>
       <div class="sales-results sales-results--preview"><p class="sales-results-label">Прямая себестоимость</p><span class="sales-total">${valuesFor(result, 'estimate').cost}</span></div>
-    </div>` : `<p class="sales-copy">Подберите ресурсы и проверьте предложение по прямым затратам. Все суммы в примере без НДС.</p>
+    </div>` : `<p class="sales-copy">Укажите объём, цену и ресурсы, чтобы оценить прямые затраты и маржу. Суммы указаны без НДС.</p>
     <div class="sales-workspace">
       <div class="lab-fields sales-fields">${fieldList(estimateFields, state.estimate)}</div>
       ${metrics(result, 'estimate')}
@@ -328,7 +328,7 @@ function estimateMarkup(state, preview) {
     <p class="lab-note sales-note sales-error" data-sales-error${result ? ' hidden' : ''} aria-live="polite">${error}</p>
     <div class="sales-actions">
       <button class="lab-button lab-button--primary sales-main" type="button" data-sales-transfer${result ? '' : ' disabled'}>Передать в заказ-наряд</button>
-      <button class="lab-button sales-quiet" type="button" data-sales-export="estimate"${result ? '' : ' disabled'}>Скачать расчёт CSV</button>
+      <button class="lab-button sales-quiet" type="button" data-sales-export="estimate"${result ? '' : ' disabled'}>Скачать расчёт в CSV</button>
     </div>`}
   </div>`;
 }
@@ -339,10 +339,10 @@ function orderMarkup(state, panelId) {
   const { area, price, cost, hours } = state.snapshot;
   return `<div class="sales-section">
     <div class="sales-heading"><div><p class="sales-eyebrow">Планирование сервиса</p><h3>Заказ-наряд</h3></div></div>
-    <p class="sales-copy">Согласованные условия передаются из продаж. Сервис отдельно уточняет план работ и расходы.</p>
+    <p class="sales-copy">Вверху — оценка отдела продаж. Ниже можно уточнить сроки, состав бригады и расходы на работы.</p>
     <section class="sales-commercial" aria-labelledby="${panelId}-commercial">
       <h4 id="${panelId}-commercial">Коммерческие показатели · оценка продаж</h4>
-      <dl class="sales-snapshot"><div><dt>Объём по расчёту</dt><dd>${number.format(area)} м²</dd></div><div><dt>Трудоёмкость продажи</dt><dd>${hourNumber.format(hours)} чел.-ч</dd></div><div><dt>Цена предложения</dt><dd>${rubles(price)}</dd></div><div><dt>Оценка затрат продаж</dt><dd>${rubles(cost)}</dd></div></dl>
+      <dl class="sales-snapshot"><div><dt>Объём по расчёту</dt><dd>${number.format(area)} м²</dd></div><div><dt>Трудоёмкость по расчёту</dt><dd>${hourNumber.format(hours)} чел.-ч</dd></div><div><dt>Цена предложения</dt><dd>${rubles(price)}</dd></div><div><dt>Оценка затрат от продаж</dt><dd>${rubles(cost)}</dd></div></dl>
     </section>
     <section class="sales-operational" aria-labelledby="${panelId}-operational">
     <h4 id="${panelId}-operational">Операционные расходы · план сервиса</h4>
@@ -359,7 +359,7 @@ function orderMarkup(state, panelId) {
     </section>
     <p class="lab-note sales-note">Правки сервиса влияют только на заказ-наряд. ${calculationRules}</p>
     <p class="lab-note sales-note sales-error" data-sales-error${result ? ' hidden' : ''} aria-live="polite">${error}</p>
-    <button class="lab-button sales-quiet" type="button" data-sales-export="order"${result ? '' : ' disabled'}>Скачать заказ-наряд CSV</button>
+    <button class="lab-button sales-quiet" type="button" data-sales-export="order"${result ? '' : ' disabled'}>Скачать заказ-наряд в CSV</button>
   </div>`;
 }
 
@@ -377,7 +377,7 @@ function comparisonMarkup(state, transfer, panelId) {
   ];
   return `<div id="${panelId}-comparison" class="lab-scroll sales-comparison" role="region" aria-label="Сравнение текущего плана и нового расчёта" tabindex="0" hidden>
     <table class="lab-table">
-      <thead><tr><th scope="col">Параметр</th><th scope="col">Текущее значение</th><th scope="col">При полном обновлении</th></tr></thead>
+      <thead><tr><th scope="col">Параметр</th><th scope="col">Сейчас</th><th scope="col">После замены</th></tr></thead>
       <tbody>${lines.map(([label, current, next, manual]) => `<tr${manual ? ' data-manual' : ''}><th scope="row">${label}${manual ? '<small>Ручная правка</small>' : ''}</th><td>${current}</td><td>${next}</td></tr>`).join('')}</tbody>
     </table>
   </div>`;
@@ -386,7 +386,7 @@ function comparisonMarkup(state, transfer, panelId) {
 function dialogMarkup(state, decision, panelId) {
   if (!decision) return '';
   const { kind, transfer } = decision;
-  const title = kind === 'reset' ? 'Сбросить демо?' : 'Обновить заказ-наряд?';
+  const title = kind === 'reset' ? 'Сбросить демо?' : 'Обновить заказ‑наряд?';
   return `<dialog class="sales-dialog" data-sales-dialog aria-labelledby="${panelId}-decision" aria-describedby="${panelId}-decision-note">
     <h4 id="${panelId}-decision">${title}</h4>
     ${kind === 'reset'
@@ -395,7 +395,7 @@ function dialogMarkup(state, decision, panelId) {
           <button type="button" class="lab-button sales-quiet" data-sales-cancel autofocus>Отмена</button>
           <button type="button" class="lab-button sales-main" data-sales-reset-confirm>Сбросить данные</button>
         </div>`
-      : `<p id="${panelId}-decision-note">В заказ-наряде есть ручные изменения. При подтверждении коммерческая оценка и параметры без ручных правок обновятся. Полное обновление также заменит ручные правки в расчётных полях. Дата и бригада сохранятся.</p>
+      : `<p id="${panelId}-decision-note">В заказ-наряде есть ручные правки. Можно сохранить их или заменить все расчётные поля новыми данными. Оценка продаж обновится в обоих случаях. Дата и бригада сохранятся.</p>
         <div class="sales-actions">
           <button type="button" class="lab-button sales-main" data-sales-transfer-choice="keep" autofocus>Сохранить ручные изменения</button>
           <button type="button" class="lab-button sales-quiet" data-sales-transfer-choice="replace">Обновить данные из коммерческого расчёта</button>
@@ -609,7 +609,7 @@ export function mount(root, { preview = false, variant = 'navigator' } = {}) {
       const total = checklistItems(state, state.view).length;
       root.querySelector('[data-sales-progress]').value = `${done} из ${total}`;
       const note = root.querySelector('[data-sales-brief-note]');
-      if (note) note.textContent = done === total ? 'Исходные условия подтверждены.' : 'Неподтверждённые условия стоит уточнить перед отправкой предложения.';
+      if (note) note.textContent = done === total ? 'Все условия подтверждены.' : 'Перед отправкой предложения уточните оставшиеся условия.';
     } else if (order) {
       state[order] = target.value;
       state.dirty = true;

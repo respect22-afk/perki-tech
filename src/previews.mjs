@@ -33,7 +33,7 @@ function mapMarkers() {
 
 function crmScreen() {
   return `<div class="interface-preview__body interface-preview__crm">
-    ${metrics([['13', 'сделок'], ['10', 'городов'], ['6', 'к контакту']])}
+    ${metrics([['13', 'сделок'], ['10', 'городов'], ['6', 'к звонку']])}
     <div class="interface-preview__geo">
       <div class="interface-preview__map">
         <span class="interface-preview__map-label">Повторные продажи</span>
@@ -53,7 +53,7 @@ function crmScreen() {
 function segmentationScreen() {
   return `<div class="interface-preview__body interface-preview__segmentation">
     <div class="interface-preview__deck">
-      <strong>Структура по отраслям</strong><span>Все направления</span>
+      <strong>Клиенты по отраслям</strong><span>Все направления</span>
     </div>
     <div class="interface-preview__segments">
       <div class="interface-preview__chart">
@@ -70,8 +70,8 @@ function segmentationScreen() {
 
 function serviceScreen() {
   const columns = [
-    ['Январь', [['Складской блок Б', 'Бригада № 3', '12–19 янв.', 'finished']]],
-    ['Февраль', [['Деловой центр', 'Бригада № 2', '8–20 февр.', 'active'], ['Распредцентр', 'Бригада № 1', '24 февр. – 5 марта', 'scheduled']]],
+    ['Январь', [['Складской блок Б', 'Бригада № 3', '12–19 января', 'finished']]],
+    ['Февраль', [['Деловой центр', 'Бригада № 2', '8–20 февраля', 'active'], ['Распредцентр', 'Бригада № 1', '24 февраля — 5 марта', 'scheduled']]],
     ['Март', [['Сервисная зона', 'Бригада № 4', '11–15 марта', 'scheduled']]],
   ];
   return `<div class="interface-preview__body interface-preview__service">
@@ -100,7 +100,7 @@ function salesScreen() {
       </div>
       <div class="interface-preview__brief">
         <strong>Карточка сегмента</strong>
-        ${rows([['Сезон', 'Осень / зима'], ['Контакт', 'Эксплуатация']])}
+        ${rows([['Сезон', 'Осень и зима'], ['Контакт', 'Эксплуатация']])}
         <p>Подготовка склада к пиковому сезону</p>
       </div>
     </div>
