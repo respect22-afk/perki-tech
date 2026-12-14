@@ -31,6 +31,8 @@ for (const { address, overrideSiteURL } of builds) {
     t.after(() => rm(output, { recursive: true, force: true }));
     const env = { ...process.env };
     delete env.SITE_URL;
+    delete env.ANALYTICS_METRIKA_PUBLIC;
+    delete env.ANALYTICS_GOOGLE_PUBLIC;
     if (overrideSiteURL) env.SITE_URL = address;
     await run(process.execPath, [builder, '--output', output], { env });
 
@@ -45,6 +47,7 @@ for (const { address, overrideSiteURL } of builds) {
     assert.ok((await read('robots.txt')).includes(`Sitemap: ${address}sitemap.xml`));
 
     for (const [path, html] of pages) {
+      assert.doesNotMatch(html, /id="analytics-consent"|assets\/analytics\.mjs|googletagmanager\.com|mc\.yandex\.ru/, path);
       const canonical = address + (unindexed.get(path) ?? path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.equal(html.includes('name="robots" content="noindex, follow"'), unindexed.has(path), path);
@@ -94,3 +97,38 @@ for (const { address, overrideSiteURL } of builds) {
     for (const { lab } of products) await access(join(output, `assets/labs/${lab}.js`));
   });
 }
+
+test('Сборка аналитики требует утверждённые URL и версию согласия при включении любого счётчика', async (t) => {
+  const output = await mkdtemp(join(await realpath(tmpdir()), 'perki-analytics-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  for (const flag of ['ANALYTICS_METRIKA_PUBLIC', 'ANALYTICS_GOOGLE_PUBLIC']) {
+    await assert.rejects(run(process.execPath, [builder, '--output', output], {
+      env: { ...process.env, ANALYTICS_METRIKA_PUBLIC: '', ANALYTICS_GOOGLE_PUBLIC: '', [flag]: 'true',
+        ANALYTICS_CONSENT_VERSION: '', ANALYTICS_CONSENT_URL: '' },
+    }), /ANALYTICS_CONSENT_VERSION/);
+  }
+});
+
+test('Согласие и один локальный загрузчик покрывают страницы, кейсы и самостоятельные демо', async (t) => {
+  const output = await mkdtemp(join(await realpath(tmpdir()), 'perki-analytics-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  await run(process.execPath, [builder, '--output', output], {
+    env: { ...process.env, SITE_URL: 'https://owner.github.io/perki/',
+      ANALYTICS_METRIKA_PUBLIC: 'true', ANALYTICS_GOOGLE_PUBLIC: 'true',
+      ANALYTICS_CONSENT_VERSION: 'preview-1', ANALYTICS_CONSENT_URL: 'https://example.test/analytics-consent' },
+  });
+  for (const path of [...indexed, ...embeds.keys()]) {
+    const page = await readFile(join(output, !path || path.endsWith('/') ? path + 'index.html' : path), 'utf8');
+    assert.equal([...page.matchAll(/src="[^"]*assets\/analytics\.mjs\?v=/g)].length, 1, path);
+    assert.ok(page.includes(`data-page-location="https://owner.github.io/perki/${path}"`), path);
+    assert.match(page, /id="analytics-consent"[^>]+hidden/);
+    assert.match(page, /<meta name="referrer" content="no-referrer">/);
+    assert.match(page, /name="metrika"/);
+    assert.match(page, /name="google"/);
+    assert.doesNotMatch(page, /checked|googletagmanager\.com|mc\.yandex\.ru/, path);
+  }
+  const legacy = await readFile(join(output, legacyPath, 'index.html'), 'utf8');
+  assert.match(legacy, /url=\.\.\/service-map\/\?view=board#demo/);
+  assert.doesNotMatch(legacy, /analytics\.mjs|analytics-consent/);
+  await access(join(output, 'assets/analytics.mjs'));
+});

@@ -8,6 +8,8 @@ async function loadDemo(root, variant) {
   try {
     const { mount } = await import(`./labs/${module}.js${revision}`);
     mount(root, { variant });
+    root.setAttribute('data-lab-ready', '');
+    root.dispatchEvent(new Event('perki:demo-ready'));
   } catch (error) {
     const message = document.createElement('p');
     message.textContent = 'Интерфейс не загрузился. Обновите страницу, чтобы повторить попытку.';

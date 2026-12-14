@@ -113,11 +113,15 @@ function initEmailCopy() {
     const address = contact.querySelector('[data-email-address]');
     const button = contact.querySelector('[data-copy-email]');
     const status = contact.querySelector('[data-copy-status]');
+    function copied() {
+      status.textContent = 'Адрес скопирован.';
+      button.dispatchEvent(new Event('perki:email-copied', { bubbles: true }));
+    }
     button.hidden = false;
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(address.textContent);
-        status.textContent = 'Адрес скопирован.';
+        copied();
         return;
       } catch {
         // Clipboard API can be unavailable on HTTP or blocked by the browser.
@@ -131,7 +135,7 @@ function initEmailCopy() {
       try {
         if (document.execCommand('copy')) {
           selection.removeAllRanges();
-          status.textContent = 'Адрес скопирован.';
+          copied();
           return;
         }
       } catch {

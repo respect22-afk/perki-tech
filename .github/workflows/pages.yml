@@ -44,6 +44,10 @@ jobs:
           LEAD_POLICY_URL: ${{ vars.LEAD_POLICY_URL }}
           LEAD_CONSENT_URL: ${{ vars.LEAD_CONSENT_URL }}
           LEAD_CONSENT_VERSION: ${{ vars.LEAD_CONSENT_VERSION }}
+          ANALYTICS_METRIKA_PUBLIC: ${{ vars.ANALYTICS_METRIKA_PUBLIC }}
+          ANALYTICS_GOOGLE_PUBLIC: ${{ vars.ANALYTICS_GOOGLE_PUBLIC }}
+          ANALYTICS_CONSENT_VERSION: ${{ vars.ANALYTICS_CONSENT_VERSION }}
+          ANALYTICS_CONSENT_URL: ${{ vars.ANALYTICS_CONSENT_URL }}
         run: node build.mjs --output dist
       - name: Упаковать статический сайт
         if: steps.pages.outcome == 'success'

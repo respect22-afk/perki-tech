@@ -10,6 +10,7 @@ import { escapeHTML, heading } from './src/html.mjs';
 import { insights } from './src/insights.mjs';
 import { interfacePreview } from './src/previews.mjs';
 import { leadSchedule } from './src/lead-schedule.mjs';
+import { analyticsOptions, analyticsPanel, analyticsSettings } from './src/analytics.mjs';
 
 const root = new URL('./', import.meta.url);
 const [outputFlag, outputPath, ...extraArgs] = process.argv.slice(2);
@@ -26,6 +27,7 @@ const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
 
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const write = (path, content) => writeFile(new URL(path, output), content);
+const analytics = analyticsOptions(process.env);
 const showLeadForm = process.env.LEAD_FORM_PUBLIC === 'true';
 const leadTemplate = showLeadForm ? await read('src/lead-form.html') : '';
 const leadConfig = {
@@ -58,6 +60,7 @@ const labSources = await Promise.all(labScripts.map(file => read('assets/' + fil
 const pageAssets = [
   'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
   'case-studies.css', 'lead-form.mjs', 'lead-shared.mjs',
+  ...(analytics.enabled ? ['analytics.mjs', 'analytics.css'] : []),
   ...labSheets.map(file => 'labs/' + file),
 ];
 const revisions = new Map(await Promise.all(pageAssets.map(async (file) => {
@@ -88,7 +91,7 @@ function footer(home = './', prefix = '') {
       <a href="${prefix}cases/">Кейсы</a>
       <a href="${home}#services">Возможности</a>
       <a href="${home}#insights">Бизнес и технологии</a>
-      <a href="${prefix}privacy.html">Конфиденциальность</a>
+      <a href="${prefix}privacy.html">Конфиденциальность</a>${analytics.enabled ? '\n      ' + analyticsSettings : ''}
     </nav>
     <small>© <span id="year">${new Date().getFullYear()}</span> ${escapeHTML(brand.name)}. Информация на сайте не является публичной офертой.</small>
   </div>
@@ -175,14 +178,14 @@ function primaryHeader(prefix = '', {
 </header>`;
 }
 
-function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website' }) {
+function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website', tracking }) {
   const canonical = escapeHTML(siteBase + path);
   const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }, null, 2).replaceAll('<', '\\u003c');
   return `<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">${analytics.enabled ? '\n  <meta name="referrer" content="no-referrer">' : ''}
   <title>${escapeHTML(title)}</title>
   <meta name="description" content="${escapeHTML(description)}">
   ${embed ? '<meta name="robots" content="noindex, follow">' : ''}
@@ -196,7 +199,8 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${prefix}assets/theme.css">
   <link rel="stylesheet" href="${asset(prefix, 'styles.css')}">
-  <link rel="stylesheet" href="${asset(prefix, 'labs.css')}">
+  <link rel="stylesheet" href="${asset(prefix, 'labs.css')}">${analytics.enabled ? `\n  <link rel="stylesheet" href="${asset(prefix, 'analytics.css')}">
+  <script type="module" src="${asset(prefix, 'analytics.mjs')}"></script>` : ''}
   ${showcase ? `<link rel="stylesheet" href="${asset(prefix, 'interface-preview.css')}">
   <link rel="stylesheet" href="${asset(prefix, 'product-showcase.css')}">
   <link rel="stylesheet" href="${asset(prefix, 'hero-showcase.css')}">
@@ -211,7 +215,9 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
 </head>
 <body id="top"${embed ? ' class="lab-embed"' : ''}>
 <a href="#main" class="skip-link">К содержанию</a>
-${body}
+${body}${analytics.enabled ? '\n' + (embed ? analyticsSettings + '\n' : '') + analyticsPanel(analytics, {
+    ...tracking, title, url: siteBase + (tracking.path ?? path),
+  }) : ''}
 </body>
 </html>
 `;
@@ -243,9 +249,9 @@ function contactSection(product) {
   const { phone, whatsapp, telegram, max } = contacts;
   const { opens, closes, timeZone, replyMinutes } = leadSchedule;
   const lines = [
-    ...(phone ? [[phone, `tel:${phone}`]] : []),
-    ['WhatsApp Business', whatsapp], ['Telegram', telegram], ['MAX', max],
-  ].filter(([, href]) => href);
+    ['phone', phone, phone ? `tel:${phone}` : ''],
+    ['whatsapp', 'WhatsApp Business', whatsapp], ['telegram', 'Telegram', telegram], ['max', 'MAX', max],
+  ].filter(([, , href]) => href);
   return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
     <div class="wrap section-grid">
       <div>
@@ -253,8 +259,8 @@ function contactSection(product) {
         <p class="intro">Расскажите, какой процесс хотите улучшить. Предложим подходящее решение.</p>
         <div class="contact-panel">
           ${emailContact()}
-          ${lines.length ? `<div class="actions">${lines.map(([label, href]) =>
-            `<a class="text-link" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}</div>` : ''}
+          ${lines.length ? `<div class="actions">${lines.map(([channel, label, href]) =>
+            `<a class="text-link" data-contact-channel="${channel}" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}</div>` : ''}
           <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
           <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         </div>
@@ -345,7 +351,8 @@ function productPage(product) {
   </section>
 </main>
 ${footer(home, home)}`;
-  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body, lab: product.lab, lead: showLeadForm, schema: [
+  return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body,
+    lab: product.lab, lead: showLeadForm, tracking: { type: 'service', service: product.slug }, schema: [
     { '@type': 'WebPage', name: product.title, description: product.description, url: siteBase + path, inLanguage: 'ru' },
     breadcrumbSchema(items),
   ] });
@@ -364,6 +371,7 @@ const homePage = page({
   title: `${brand.name} — ${brand.slogan}`,
   description: 'Студия цифровых решений для бизнеса. Автоматизация процессов, веб-приложения, управленческие системы, аналитика и бизнес-калькуляторы.',
   path: '/',
+  tracking: { type: 'home' },
   body: home + footer(),
   showcase: true,
   lead: showLeadForm,
@@ -381,6 +389,7 @@ const casesPage = page({
   title: `Кейсы из практики B2B — ${brand.name}`,
   description: caseCatalog.description,
   path: casesPath,
+  tracking: { type: 'case_catalog' },
   prefix: '../',
   caseStyles: true,
   body: primaryHeader('../', { current: 'cases', currentType: 'page' }) +
@@ -412,6 +421,7 @@ function casePage(study) {
 
   return page({ title: `${study.title} — кейс ${brand.name}`, description: study.description, path, prefix: home, body,
     caseStyles: true, ogType: 'article', lab: product.lab, lead: showLeadForm,
+    tracking: { type: 'case', service: product.slug, caseId: study.slug },
     schema: [
       { '@type': 'Article', headline: study.title, articleSection: 'Кейсы', description: study.description,
         url: siteBase + path, inLanguage: 'ru', mainEntityOfPage: { '@id': siteBase + path },
@@ -429,6 +439,7 @@ const privacyPage = page({
   title: `${privacyTitle} — ${brand.name}`,
   description: 'Политика обработки персональных данных при обращении в PERKI.',
   path: privacyPath,
+  tracking: { type: 'privacy' },
   body: primaryHeader('./', { actionLabel: 'На главную', actionTarget: './' }) + (await read('src/privacy.html'))
     .replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems))
     .replace('{{PRIVACY_TEXT}}', () => showLeadForm
@@ -462,6 +473,7 @@ async function writeDemo(product, slug = product.slug) {
     schema: [{ '@type': 'WebPage', name: product.title, url: siteBase + '/' + directory, inLanguage: 'ru' }],
     lab: product.lab,
     embed: true,
+    tracking: { type: 'demo', service: product.slug, path: '/' + embedDirectory },
   }));
 }
 
@@ -477,7 +489,7 @@ const legacyTarget = '../service-map/?view=board#demo';
 await mkdir(new URL('products/project-map/', output), { recursive: true });
 await write('products/project-map/index.html', `<!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${analytics.enabled ? '\n<meta name="referrer" content="no-referrer">' : ''}
 <meta name="robots" content="noindex, follow"><meta http-equiv="refresh" content="0;url=${legacyTarget}">
 <link rel="canonical" href="${escapeHTML(siteBase)}/products/service-map/">
 <title>Карта объектов и график сервиса — ${escapeHTML(brand.name)}</title>
