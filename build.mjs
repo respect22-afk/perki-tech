@@ -25,6 +25,19 @@ if ((!localHTTP && siteURL.protocol !== 'https:') || siteURL.username || siteURL
 }
 const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
 
+const messengerChannels = [
+  { channel: 'telegram', name: 'Telegram', url: contacts.telegram, icon: true },
+  { channel: 'max', name: 'MAX', url: contacts.max, icon: true },
+  { channel: 'whatsapp', name: 'WhatsApp Business', url: contacts.whatsapp },
+].filter(({ url }) => url);
+const studio = {
+  '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan,
+  description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/',
+  email: contacts.email,
+  sameAs: [contacts.telegram, contacts.max].filter(Boolean),
+  contactPoint: messengerChannels.map(({ name, url }) => ({ '@type': 'ContactPoint', name, url, contactType: 'sales' })),
+};
+
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const write = (path, content) => writeFile(new URL(path, output), content);
 const analytics = analyticsOptions(process.env);
@@ -73,7 +86,7 @@ const asset = (prefix, file) => `${prefix}assets/${file}?v=${revisions.get(file)
 
 if (output.href !== root.href) {
   await mkdir(new URL('assets/labs/', output), { recursive: true });
-  await Promise.all([...pageAssets, ...labScripts, 'labs/land.svg'].map((file) =>
+  await Promise.all([...pageAssets, ...labScripts, 'labs/land.svg', 'contact-telegram.svg', 'contact-max.svg'].map((file) =>
     copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))));
 }
 
@@ -93,6 +106,10 @@ function footer(home = './', prefix = '') {
       <a href="${home}#insights">Бизнес и технологии</a>
       <a href="${prefix}privacy.html">Конфиденциальность</a>${analytics.enabled ? '\n      ' + analyticsSettings : ''}
     </nav>
+    <div class="footer__contacts" role="group" aria-label="Контакты PERKI">
+      ${emailContact()}
+      ${messengerLinks()}
+    </div>
     <small>© <span id="year">${new Date().getFullYear()}</span> ${escapeHTML(brand.name)}. Информация на сайте не является публичной офертой.</small>
   </div>
 </footer>`;
@@ -180,7 +197,8 @@ function primaryHeader(prefix = '', {
 
 function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website', tracking }) {
   const canonical = escapeHTML(siteBase + path);
-  const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }, null, 2).replaceAll('<', '\\u003c');
+  const graph = embed ? schema : [...schema, studio];
+  const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2).replaceAll('<', '\\u003c');
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -245,13 +263,14 @@ function emailContact() {
   </div>`;
 }
 
+function messengerLinks() {
+  if (!messengerChannels.length) return '';
+  return `<div class="contact-links" role="group" aria-label="Мессенджеры">${messengerChannels.map(({ channel, name, url, icon }) =>
+    `<a class="contact-link" data-contact-channel="${channel}" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (откроется в новой вкладке)">${icon ? '<span class="contact-link__icon" aria-hidden="true"></span>' : ''}${escapeHTML(name)}</a>`).join('')}</div>`;
+}
+
 function contactSection(product) {
-  const { phone, whatsapp, telegram, max } = contacts;
   const { opens, closes, timeZone, replyMinutes } = leadSchedule;
-  const lines = [
-    ['phone', phone, phone ? `tel:${phone}` : ''],
-    ['whatsapp', 'WhatsApp Business', whatsapp], ['telegram', 'Telegram', telegram], ['max', 'MAX', max],
-  ].filter(([, , href]) => href);
   return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
     <div class="wrap section-grid">
       <div>
@@ -259,8 +278,7 @@ function contactSection(product) {
         <p class="intro">Расскажите, какой процесс хотите улучшить. Предложим подходящее решение.</p>
         <div class="contact-panel">
           ${emailContact()}
-          ${lines.length ? `<div class="actions">${lines.map(([channel, label, href]) =>
-            `<a class="text-link" data-contact-channel="${channel}" href="${escapeHTML(href)}">${escapeHTML(label)}</a>`).join('')}</div>` : ''}
+          ${messengerLinks()}
           <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
           <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         </div>
@@ -377,7 +395,6 @@ const homePage = page({
   lead: showLeadForm,
   caseStyles: true,
   schema: [
-    { '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan, description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/' },
     { '@type': 'WebSite', name: brand.name, url: siteBase + '/', inLanguage: 'ru', publisher: { '@id': siteBase + '/#studio' } },
     { '@type': 'ItemList', name: 'Цифровые решения', itemListElement: products.map(({ slug, title }, index) => ({ '@type': 'ListItem', position: index + 1, name: title, url: `${siteBase}/products/${slug}/` })) },
   ],

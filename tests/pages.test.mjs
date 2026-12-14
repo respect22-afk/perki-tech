@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { caseStudies } from '../src/cases.mjs';
+import { contacts } from '../src/contacts.mjs';
 import { products } from '../src/site.mjs';
 
 const run = promisify(execFile);
@@ -17,6 +18,8 @@ const embeds = new Map(products.map(({ slug }) => [`demos/${slug}/`, `products/$
 const legacyPath = 'products/project-map/';
 embeds.set('demos/project-map/', 'products/service-map/');
 const unindexed = new Map([...embeds, [legacyPath, 'products/service-map/']]);
+const messengerUrls = [contacts.telegram, contacts.max];
+const messengerLinks = [['telegram', contacts.telegram], ['max', contacts.max]];
 
 const builds = [
   { address: 'https://perki.tech/' },
@@ -48,6 +51,7 @@ for (const { address, overrideSiteURL } of builds) {
 
     for (const [path, html] of pages) {
       assert.doesNotMatch(html, /id="analytics-consent"|assets\/analytics\.mjs|googletagmanager\.com|mc\.yandex\.ru/, path);
+      assert.doesNotMatch(html, /href="(?:tel|mailto):|data-contact-channel="(?:phone|whatsapp)"|"telephone":/, path);
       const canonical = address + (unindexed.get(path) ?? path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.equal(html.includes('name="robots" content="noindex, follow"'), unindexed.has(path), path);
@@ -56,7 +60,30 @@ for (const { address, overrideSiteURL } of builds) {
         assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
         const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
         for (const [, url] of JSON.stringify(schema).matchAll(/"(?:url|item|@id)":"([^"]+)"/g)) {
-          assert.ok(url.startsWith(address), `${path} → ${url}`);
+          assert.ok(url.startsWith(address) || messengerUrls.includes(url), `${path} → ${url}`);
+        }
+        const studios = schema['@graph'].filter(node => node['@type'] === 'ProfessionalService');
+        assert.equal(studios.length, unindexed.has(path) ? 0 : 1, path);
+        if (studios.length) {
+          const [studio] = studios;
+          assert.equal(studio['@id'], address + '#studio', path);
+          assert.equal(studio.email, contacts.email, path);
+          assert.deepEqual(studio.sameAs, messengerUrls, path);
+          assert.deepEqual(studio.contactPoint.map(point => [point['@type'], point.name, point.url]), [
+            ['ContactPoint', 'Telegram', contacts.telegram], ['ContactPoint', 'MAX', contacts.max],
+          ], path);
+        }
+      }
+      if (!unindexed.has(path)) {
+        const footer = html.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1];
+        assert.ok(footer, path);
+        assert.ok(footer.includes(`data-email-address>${contacts.email}<`), path);
+        assert.match(footer, /data-copy-email/, path);
+        assert.deepEqual([...footer.matchAll(/data-contact-channel="([^"]+)" href="([^"]+)" target="_blank" rel="noopener noreferrer"/g)]
+          .map(([, channel, url]) => [channel, url]), messengerLinks, path);
+        if (html.includes('id="contact"')) {
+          assert.deepEqual([...html.split('<footer')[0].matchAll(/data-contact-channel="([^"]+)" href="([^"]+)"/g)]
+            .map(([, channel, url]) => [channel, url]), messengerLinks, path);
         }
       }
       for (const [, ref] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
@@ -94,6 +121,7 @@ for (const { address, overrideSiteURL } of builds) {
       assert.deepEqual(trail.itemListElement.map(item => item.item), [address, address + 'cases/', address + path]);
     }
     await access(join(output, 'assets/labs/land.svg'));
+    for (const channel of ['telegram', 'max']) await access(join(output, `assets/contact-${channel}.svg`));
     for (const { lab } of products) await access(join(output, `assets/labs/${lab}.js`));
   });
 }
