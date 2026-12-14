@@ -10,7 +10,7 @@ import { escapeHTML, heading } from './src/html.mjs';
 import { insights } from './src/insights.mjs';
 import { interfacePreview } from './src/previews.mjs';
 import { leadSchedule } from './src/lead-schedule.mjs';
-import { analyticsOptions, analyticsPanel, analyticsSettings } from './src/analytics.mjs';
+import { analyticsOptions, analyticsPanel, analyticsPrivacy, analyticsSettings } from './src/analytics.mjs';
 
 const root = new URL('./', import.meta.url);
 const [outputFlag, outputPath, ...extraArgs] = process.argv.slice(2);
@@ -86,7 +86,7 @@ const asset = (prefix, file) => `${prefix}assets/${file}?v=${revisions.get(file)
 
 if (output.href !== root.href) {
   await mkdir(new URL('assets/labs/', output), { recursive: true });
-  await Promise.all([...pageAssets, ...labScripts, 'labs/land.svg', 'contact-telegram.svg', 'contact-max.svg'].map((file) =>
+  await Promise.all([...pageAssets, ...labScripts, 'labs/land.svg', 'contact-telegram.svg', 'contact-max.svg', 'perki-share.png'].map((file) =>
     copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))));
 }
 
@@ -190,13 +190,17 @@ function primaryHeader(prefix = '', {
     <nav class="primary-nav" id="primary-nav" aria-label="Основная навигация">
       ${links.map(([section, href, label]) => `<a href="${href}"${section === 'cases' ? ' class="primary-nav__cases"' : ''}${section === current ? ` aria-current="${currentType}"` : ''}>${heading(label)}</a>`).join('\n      ')}
     </nav>
-    <a class="btn topbar__cta" href="${actionTarget}">${actionLabel}</a>
+    <div class="topbar__actions">
+      <a class="btn topbar__cta" href="${actionTarget}">${actionLabel}</a>
+      ${messengerLinks({ compact: true })}
+    </div>
   </div>
 </header>`;
 }
 
 function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website', tracking }) {
   const canonical = escapeHTML(siteBase + path);
+  const shareImage = escapeHTML(siteBase + '/assets/perki-share.png');
   const graph = embed ? schema : [...schema, studio];
   const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2).replaceAll('<', '\\u003c');
   return `<!doctype html>
@@ -214,6 +218,12 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   <meta property="og:title" content="${escapeHTML(title)}">
   <meta property="og:description" content="${escapeHTML(description)}">
   <meta property="og:url" content="${canonical}">
+  <meta property="og:image" content="${shareImage}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PERKI — Усиливаем бизнес технологиями">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${prefix}assets/theme.css">
   <link rel="stylesheet" href="${asset(prefix, 'styles.css')}">
@@ -244,8 +254,8 @@ ${body}${analytics.enabled ? '\n' + (embed ? analyticsSettings + '\n' : '') + an
 function leadForm(product) {
   const options = ['<option value="">Не выбрано</option>', ...products.map(({slug, title}) =>
     `<option value="${escapeHTML(slug)}"${slug === product?.slug ? ' selected' : ''}>${escapeHTML(title)}</option>`)];
-  const policies = `<a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.consent)}">Текст согласия</a>
-       <a class="text-link policy-link" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.policy)}">Политика конфиденциальности</a>`;
+  const policies = `<a class="text-link policy-link ym-disable-tracklink" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.consent)}">Текст согласия</a>
+       <a class="text-link policy-link ym-disable-tracklink" target="_blank" rel="noopener" href="${escapeHTML(leadConfig.policy)}">Политика конфиденциальности</a>`;
   return leadTemplate
     .replace('{{LEAD_ENDPOINT}}', () => escapeHTML(leadConfig.endpoint))
     .replace('{{LEAD_CONSENT_VERSION}}', escapeHTML(leadConfig.version))
@@ -254,7 +264,7 @@ function leadForm(product) {
 }
 
 function emailContact() {
-  return `<div class="contact-address" data-email-copy>
+  return `<div class="contact-address ym-disable-clickmap" data-email-copy>
     <div class="contact-address__row">
       <span class="contact-email" data-email-address>${escapeHTML(contacts.email)}</span>
       <button class="contact-copy" type="button" data-copy-email aria-label="Скопировать адрес электронной почты" hidden>Скопировать</button>
@@ -263,10 +273,11 @@ function emailContact() {
   </div>`;
 }
 
-function messengerLinks() {
-  if (!messengerChannels.length) return '';
-  return `<div class="contact-links" role="group" aria-label="Мессенджеры">${messengerChannels.map(({ channel, name, url, icon }) =>
-    `<a class="contact-link" data-contact-channel="${channel}" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (откроется в новой вкладке)">${icon ? '<span class="contact-link__icon" aria-hidden="true"></span>' : ''}${escapeHTML(name)}</a>`).join('')}</div>`;
+function messengerLinks({ compact = false } = {}) {
+  const channels = compact ? messengerChannels.filter(({ icon }) => icon) : messengerChannels;
+  if (!channels.length) return '';
+  return `<div class="contact-links${compact ? ' contact-links--compact' : ''} ym-disable-clickmap" role="group" aria-label="Мессенджеры">${channels.map(({ channel, name, url, icon }) =>
+    `<a class="contact-link${compact ? ' contact-link--icon-only' : ''} ym-disable-tracklink" data-contact-channel="${channel}" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (откроется в новой вкладке)"${compact ? ` title="${escapeHTML(name)}"` : ''}>${icon ? '<span class="contact-link__icon" aria-hidden="true"></span>' : ''}${compact ? '' : escapeHTML(name)}</a>`).join('')}</div>`;
 }
 
 function contactSection(product) {
@@ -283,19 +294,16 @@ function contactSection(product) {
           <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         </div>
       </div>
-      <div class="lead-area">
-        ${showLeadForm ? leadForm(product)
-          : '<p class="lead-unavailable" data-lead-unavailable>Форма заявки пока недоступна.</p>'}
-      </div>
+      ${showLeadForm ? `<div class="lead-area ym-disable-clickmap">${leadForm(product)}</div>` : ''}
     </div>
   </section>`;
 }
 
-function labShell(product) {
+function labShell(product, { standalone = false } = {}) {
   const lab = escapeHTML(product.lab);
   return `<div class="lab-shell">
-    <div class="lab-shell__bar"><span class="demo-wordmark">${escapeHTML(brand.wordmark)}<span>.</span></span><p>${escapeHTML(product.title)}</p><strong>Демо</strong></div>
-    <div class="lab-shell__body lab-${lab}" data-lab="${lab}" data-lab-live data-initial="${escapeHTML(product.variant || '')}">
+    <div class="lab-shell__bar"><span class="demo-wordmark">${escapeHTML(brand.wordmark)}<span>.</span></span><p>${escapeHTML(product.title)}</p><strong>Демо</strong>${standalone ? messengerLinks({ compact: true }) : ''}</div>
+    <div class="lab-shell__body lab-${lab} ym-disable-clickmap ym-disable-tracklink" data-lab="${lab}" data-lab-live data-initial="${escapeHTML(product.variant || '')}">
       <p>Интерфейс загружается.</p>
       <noscript><p>Для интерактивного интерфейса нужен JavaScript. Описание продукта доступно на странице.</p></noscript>
     </div>
@@ -460,8 +468,9 @@ const privacyPage = page({
   body: primaryHeader('./', { actionLabel: 'На главную', actionTarget: './' }) + (await read('src/privacy.html'))
     .replace('{{BREADCRUMBS}}', breadcrumbs(privacyItems))
     .replace('{{PRIVACY_TEXT}}', () => showLeadForm
-      ? `<p class="intro"><a class="text-link" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`
-      : `<p class="intro">Приём заявок на сайте пока закрыт. Вопросы об обработке данных можно отправить по электронной почте.</p>${emailContact()}`) + footer(),
+      ? `<p class="intro"><a class="text-link ym-disable-tracklink" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`
+      : `<p class="intro">Вопросы об обработке данных можно отправить по электронной почте.</p>${emailContact()}`)
+    .replace('{{ANALYTICS_PRIVACY}}', () => analyticsPrivacy(analytics)) + footer(),
   schema: [{ '@type': 'WebPage', name: privacyTitle, url: siteBase + privacyPath, inLanguage: 'ru' }, breadcrumbSchema(privacyItems)],
 });
 
@@ -485,7 +494,7 @@ async function writeDemo(product, slug = product.slug) {
     title: `Демо: ${product.title} — ${brand.name}`,
     description: product.description,
     path: '/' + directory,
-    body: `<main id="main"><h1 class="skip-link">${escapeHTML(product.title)}</h1>${labShell(product)}</main>`,
+    body: `<main id="main"><h1 class="skip-link">${escapeHTML(product.title)}</h1>${labShell(product, { standalone: true })}</main>`,
     prefix: '../../',
     schema: [{ '@type': 'WebPage', name: product.title, url: siteBase + '/' + directory, inLanguage: 'ru' }],
     lab: product.lab,

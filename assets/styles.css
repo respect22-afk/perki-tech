@@ -108,7 +108,8 @@ button, select { cursor: pointer; }
   align-items: center;
   gap: clamp(12px, 1.6vw, 26px);
 }
-.topbar__cta { align-self: center; justify-self: end; white-space: nowrap; }
+.topbar__actions { display: flex; align-items: center; justify-self: end; gap: 6px; min-width: 0; max-width: 100%; }
+.topbar__cta { align-self: center; white-space: nowrap; }
 .wordmark { display: inline-block; justify-self: start; font: 700 2.8rem/.85 var(--sans); letter-spacing: -.105em; text-decoration: none; padding: 2px 6px 6px 0; }
 .wordmark span, .demo-wordmark span { color: var(--accent); }
 .wordmark:active { background-color: color-mix(in srgb, var(--accent) 10%, var(--white)); }
@@ -219,8 +220,9 @@ button, select { cursor: pointer; }
 .contact-copy, .contact-link { min-height: 44px; padding: 7px 12px; border: 1px solid currentColor; border-radius: 0; background: transparent; color: inherit; font-size: .875rem; font-weight: 700; }
 .contact-copy:is(:hover, :active) { background: var(--ink); color: var(--white); }
 .section--dark .contact-copy:is(:hover, :active) { background: var(--white); color: var(--ink); }
-.contact-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.contact-link { display: inline-flex; gap: 8px; align-items: center; line-height: 1.2; text-decoration: none; }
+.contact-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: max-content; max-width: 100%; }
+.contact-links--compact { display: flex; flex: 0 0 auto; gap: 0; }
+.contact-link { display: inline-flex; gap: 8px; align-items: center; justify-content: center; line-height: 1.2; text-decoration: none; }
 .contact-link:active { background: var(--accent); border-color: var(--accent); color: var(--white); }
 @media (hover: hover) {
   .contact-link:hover { background: var(--accent); border-color: var(--accent); color: var(--white); }
@@ -237,6 +239,22 @@ button, select { cursor: pointer; }
   -webkit-mask: var(--contact-icon) center / contain no-repeat;
   mask: var(--contact-icon) center / contain no-repeat;
 }
+.contact-link--icon-only {
+  width: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+}
+.contact-link--icon-only .contact-link__icon {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+}
+.contact-link--icon-only:focus-visible { outline-offset: -2px; }
+.contact-link--icon-only:active { background: var(--white); color: var(--accent); }
+@media (hover: hover) {
+  .contact-link--icon-only:hover { background: var(--white); color: var(--accent); }
+}
 .contact-copy-status { margin-top: 4px; font-size: .875rem; }
 .contact-copy-status:empty { display: none; }
 .inner-hero .contact-address { margin-top: 12px; }
@@ -244,8 +262,8 @@ button, select { cursor: pointer; }
 .contact-response { color: var(--muted); }
 .section--dark .contact-response { color: var(--light-muted); }
 .lead-area { min-width: 0; }
-.lead-unavailable { padding: 13px 15px; border-left: 2px solid currentColor; }
-.section--dark .lead-unavailable { color: var(--light-muted); }
+.privacy-analytics { margin-top: 24px; }
+.privacy-analytics .intro { margin-top: 10px; }
 .section--line :is(.form-note, .lead-privacy) { color: var(--muted); }
 .section--line .lead-fields :is(input:not([type="checkbox"]), select, textarea) { border-color: var(--line); }
 .section--line .lead-fields :is(input, select, textarea):focus-visible { outline-color: var(--ink); }
@@ -294,22 +312,21 @@ button, select { cursor: pointer; }
   .service-list article { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 1000px) {
-  :root { --topbar-height: 88px; --topbar-brand-height: max(52px, 3.25rem); }
-  /* The logo scrolls out of view. The open grid stays in the normal sticky header. */
-  .topbar { top: calc(-1 * var(--topbar-brand-height)); }
-  .topbar:has(.wordmark:focus-visible) { top: 0; }
+@media (max-width: 1160px) {
+  :root { --topbar-height: 136px; }
   .topbar__inner {
     --nav-gutter: clamp(12px, 3vw, 20px);
     width: auto;
     margin-inline: max(var(--nav-gutter), env(safe-area-inset-left, 0px)) max(var(--nav-gutter), env(safe-area-inset-right, 0px));
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--topbar-brand-height) auto;
-    gap: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(48px, auto) auto;
+    grid-template-areas: "brand actions" "nav nav";
+    gap: 0 6px;
   }
-  .topbar__inner > .wordmark { margin-inline-start: max(0px, var(--gutter) - var(--nav-gutter)); }
-  .topbar__cta { display: none; }
-  .primary-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .topbar__inner > .wordmark { grid-area: brand; }
+  .topbar__actions { grid-area: actions; gap: 2px; }
+  .topbar__cta { min-height: 44px; min-width: 0; padding: 5px 8px; font-size: .8125rem; line-height: 1.2; white-space: normal; text-wrap: balance; }
+  .primary-nav { grid-area: nav; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
   .primary-nav a {
     padding-inline: 3px;
     font-size: .875rem;
@@ -323,7 +340,7 @@ button, select { cursor: pointer; }
 }
 
 @media (width < 320px) {
-  :root { --topbar-height: 132px; }
+  :root { --topbar-height: 180px; }
   .primary-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .primary-nav a { border-inline-start: 0; }
   .primary-nav a:nth-child(even) { border-inline-start: 1px solid var(--line); }
@@ -338,6 +355,11 @@ button, select { cursor: pointer; }
   .service-list article { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .footer__grid { grid-template-columns: 1fr 2fr; }
   .footer nav { grid-column: 1 / -1; justify-content: start; }
+  .contact-links:not(.contact-links--compact) {
+    width: 100%;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 700px) {
@@ -368,4 +390,5 @@ button, select { cursor: pointer; }
   }
   /* Switch the fill and label together so their contrast holds during state changes. */
   .primary-nav a, .contact-link { transition-property: border-color, outline-color; }
+  .contact-link--icon-only { transition-property: color, outline-color; }
 }

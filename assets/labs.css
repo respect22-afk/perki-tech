@@ -23,6 +23,14 @@
 .product-notes { margin-top: 32px; }
 .lab-embed { background: var(--white); padding: 12px; }
 .lab-embed .lab-shell { margin: 0; }
+.lab-embed .lab-shell__bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 4;
+  gap: 6px 12px;
+  padding-block: 4px;
+}
+.lab-embed .lab-shell__bar .contact-links--compact { margin-inline-start: auto; background: var(--white); }
 .lab-session-note { max-width: 70ch; margin-top: 12px; }
 
 .lab-toolbar, .lab-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }

@@ -26,6 +26,9 @@ const messengerChannels = [
 ].filter(([, , url]) => url);
 const messengerUrls = messengerChannels.map(([, , url]) => url);
 const messengerLinks = messengerChannels.map(([channel, , url]) => [channel, url]);
+const shortcutLinks = messengerLinks.filter(([channel]) => channel === 'telegram' || channel === 'max');
+const contactLinksIn = html => [...html.matchAll(/data-contact-channel="([^"]+)" href="([^"]+)" target="_blank" rel="noopener noreferrer"/g)]
+  .map(([, channel, url]) => [channel, url]);
 
 const builds = [
   { address: 'https://perki.tech/' },
@@ -58,12 +61,16 @@ for (const { address, overrideSiteURL } of builds) {
     for (const [path, html] of pages) {
       assert.doesNotMatch(html, /id="analytics-consent"|assets\/analytics\.mjs|googletagmanager\.com|mc\.yandex\.ru/, path);
       assert.doesNotMatch(html, /href="(?:tel|mailto):|data-contact-channel="phone"|"telephone":/, path);
+      assert.doesNotMatch(html, /Форма заявки пока недоступна|id="lead-form"/, path);
       const canonical = address + (unindexed.get(path) ?? path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.equal(html.includes('name="robots" content="noindex, follow"'), unindexed.has(path), path);
       if (path !== legacyPath) {
         assert.ok(html.includes('property="og:site_name" content="PERKI"'), path);
         assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
+        assert.ok(html.includes(`property="og:image" content="${address}assets/perki-share.png"`), path);
+        assert.match(html, /property="og:image:width" content="1200"/, path);
+        assert.match(html, /property="og:image:height" content="630"/, path);
         const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
         for (const [, url] of JSON.stringify(schema).matchAll(/"(?:url|item|@id)":"([^"]+)"/g)) {
           assert.ok(url.startsWith(address) || messengerUrls.includes(url), `${path} → ${url}`);
@@ -80,16 +87,23 @@ for (const { address, overrideSiteURL } of builds) {
         }
       }
       if (!unindexed.has(path)) {
+        const header = html.match(/<header class="topbar"[^>]*>([\s\S]+?)<\/header>/)?.[1];
+        assert.ok(header, path);
+        assert.deepEqual(contactLinksIn(header), shortcutLinks, path);
+        assert.ok(header.indexOf('topbar__cta') < header.indexOf('data-contact-channel'), path);
+        assert.match(header, /title="Telegram"/, path);
+        assert.match(header, /title="MAX"/, path);
         const footer = html.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1];
         assert.ok(footer, path);
         assert.ok(footer.includes(`data-email-address>${contacts.email}<`), path);
         assert.match(footer, /data-copy-email/, path);
-        assert.deepEqual([...footer.matchAll(/data-contact-channel="([^"]+)" href="([^"]+)" target="_blank" rel="noopener noreferrer"/g)]
-          .map(([, channel, url]) => [channel, url]), messengerLinks, path);
-        if (html.includes('id="contact"')) {
-          assert.deepEqual([...html.split('<footer')[0].matchAll(/data-contact-channel="([^"]+)" href="([^"]+)"/g)]
-            .map(([, channel, url]) => [channel, url]), messengerLinks, path);
-        }
+        assert.deepEqual(contactLinksIn(footer), messengerLinks, path);
+        const contact = html.match(/<section[^>]* id="contact"[^>]*>([\s\S]+?)<\/section>/)?.[1];
+        if (contact) assert.deepEqual(contactLinksIn(contact), messengerLinks, path);
+      }
+      if (embeds.has(path)) assert.deepEqual(contactLinksIn(html), shortcutLinks, path);
+      for (const [link] of html.matchAll(/<a [^>]+data-contact-channel="[^"]+"[^>]+>/g)) {
+        assert.match(link, /ym-disable-tracklink/, path);
       }
       for (const [, ref] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
         const target = new URL(ref, address + path);
@@ -126,10 +140,23 @@ for (const { address, overrideSiteURL } of builds) {
       assert.deepEqual(trail.itemListElement.map(item => item.item), [address, address + 'cases/', address + path]);
     }
     await access(join(output, 'assets/labs/land.svg'));
+    const share = await readFile(join(output, 'assets/perki-share.png'));
+    assert.equal(share.subarray(12, 16).toString('ascii'), 'IHDR');
+    assert.deepEqual([share.readUInt32BE(16), share.readUInt32BE(20)], [1200, 630]);
     for (const channel of ['telegram', 'max']) await access(join(output, `assets/contact-${channel}.svg`));
     for (const { lab } of products) await access(join(output, `assets/labs/${lab}.js`));
   });
 }
+
+test('Идентификаторы решений и кейсов уникальны в своих справочниках', () => {
+  for (const records of [products, caseStudies]) {
+    const slugs = records.map(item => item.slug);
+    assert.equal(new Set(slugs).size, slugs.length);
+    for (const slug of slugs) assert.match(slug, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
+  }
+  const serviceIds = new Set(products.map(product => product.slug));
+  for (const study of caseStudies) assert.ok(serviceIds.has(study.product), study.slug);
+});
 
 test('Сборка аналитики требует утверждённые URL и версию согласия при включении любого счётчика', async (t) => {
   const output = await mkdtemp(join(await realpath(tmpdir()), 'perki-analytics-'));

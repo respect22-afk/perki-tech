@@ -47,7 +47,7 @@ test('Контакты предлагают копирование адреса 
   for (const page of pages) {
     assert.match(page, /data-email-address>hello@perki\.tech/);
     assert.match(page, /data-copy-email/);
-    assert.match(page, /data-lead-unavailable/);
+    assert.doesNotMatch(page, /data-lead-unavailable|Форма заявки пока недоступна/);
     assert.match(page, /Ежедневно с 05:00 до 18:00 МСК<\/p>/);
     assert.doesNotMatch(page, /id="lead-form"|lead-form\.mjs|mailto:|09:00–22:00/);
   }

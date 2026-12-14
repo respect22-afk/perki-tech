@@ -7,8 +7,8 @@ const denied = {
   ad_user_data: 'denied', ad_personalization: 'denied',
 };
 const anchorIds = new Set(['', '#top', '#main', '#solutions', '#cases', '#process', '#insights',
-  '#services', '#contact', '#demo', '#scenario', '#calculator']);
-const contactChannels = new Set(['phone', 'whatsapp', 'telegram', 'max']);
+  '#services', '#contact', '#demo', '#scenario', '#tools', '#development', '#about', '#faq']);
+const contactChannels = new Set(['telegram', 'max', 'whatsapp']);
 
 const panel = document.getElementById('analytics-consent');
 const form = panel.querySelector('form');
@@ -45,7 +45,8 @@ function googleCommand() {
 
 function googleConsent(granted) {
   window['ga-disable-' + GA4] = !granted;
-  googleCommand('consent', 'update', { ...denied, analytics_storage: granted ? 'granted' : 'denied' });
+  // The GTM consent template applies this update before the next queued event.
+  window.dataLayer.push({ event: 'perki_analytics_consent', perki_analytics_storage: granted ? 'granted' : 'denied' });
 }
 
 const adapters = {
@@ -59,8 +60,8 @@ const adapters = {
     },
     start() {
       window.ym(METRIKA, 'init', {
-        defer: true, trackHash: false, trackLinks: false, clickmap: false,
-        webvisor: false, ecommerce: false, accurateTrackBounce: false,
+        defer: true, trackHash: false, trackLinks: true, clickmap: true,
+        webvisor: false, ecommerce: false, accurateTrackBounce: true, ssr: true,
         childIframe: false, disableYtm: true,
       });
     },
@@ -277,9 +278,8 @@ document.addEventListener('click', event => {
   if (!link) return;
   const channel = link.dataset.contactChannel;
   if (contactChannels.has(channel)) emit('contact_click', { channel });
-  if (link.origin === location.origin && link.hash === '#contact') {
-    if (link.closest('.primary-nav')) emit('contact_click', { channel: 'section' });
-    else emit('lead_cta_click');
+  if (link.origin === location.origin && link.hash === '#contact' && !link.closest('.primary-nav')) {
+    emit('lead_cta_click');
   }
 }, { capture: true });
 

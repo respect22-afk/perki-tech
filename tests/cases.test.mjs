@@ -40,7 +40,7 @@ test('Кейсы: у каждого материала есть карточка
     assert.match(html, /Ежедневно с 05:00 до 18:00 МСК<\/p>/, slug);
     assert.match(html, /data-email-address>hello@perki\.tech/, slug);
     assert.match(html, /data-copy-email/, slug);
-    assert.match(html, /data-lead-unavailable/, slug);
+    assert.doesNotMatch(html, /data-lead-unavailable|Форма заявки пока недоступна/, slug);
     assert.doesNotMatch(html, /id="lead-form"|mailto:|09:00–22:00/, slug);
     const others = html.slice(html.indexOf('data-block="other-cases"'), html.indexOf('<footer'));
     assert.deepEqual([...others.matchAll(/href="\.\.\/\.\.\/cases\/([^/"#]+)\//g)].map(([, name]) => name),
