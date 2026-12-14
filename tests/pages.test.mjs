@@ -18,8 +18,14 @@ const embeds = new Map(products.map(({ slug }) => [`demos/${slug}/`, `products/$
 const legacyPath = 'products/project-map/';
 embeds.set('demos/project-map/', 'products/service-map/');
 const unindexed = new Map([...embeds, [legacyPath, 'products/service-map/']]);
-const messengerUrls = [contacts.telegram, contacts.max];
-const messengerLinks = [['telegram', contacts.telegram], ['max', contacts.max]];
+const contactProfiles = [contacts.telegram, contacts.max];
+const messengerChannels = [
+  ['telegram', 'Telegram', contacts.telegram],
+  ['max', 'MAX', contacts.max],
+  ['whatsapp', 'WhatsApp Business', contacts.whatsapp],
+].filter(([, , url]) => url);
+const messengerUrls = messengerChannels.map(([, , url]) => url);
+const messengerLinks = messengerChannels.map(([channel, , url]) => [channel, url]);
 
 const builds = [
   { address: 'https://perki.tech/' },
@@ -51,7 +57,7 @@ for (const { address, overrideSiteURL } of builds) {
 
     for (const [path, html] of pages) {
       assert.doesNotMatch(html, /id="analytics-consent"|assets\/analytics\.mjs|googletagmanager\.com|mc\.yandex\.ru/, path);
-      assert.doesNotMatch(html, /href="(?:tel|mailto):|data-contact-channel="(?:phone|whatsapp)"|"telephone":/, path);
+      assert.doesNotMatch(html, /href="(?:tel|mailto):|data-contact-channel="phone"|"telephone":/, path);
       const canonical = address + (unindexed.get(path) ?? path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.equal(html.includes('name="robots" content="noindex, follow"'), unindexed.has(path), path);
@@ -68,10 +74,9 @@ for (const { address, overrideSiteURL } of builds) {
           const [studio] = studios;
           assert.equal(studio['@id'], address + '#studio', path);
           assert.equal(studio.email, contacts.email, path);
-          assert.deepEqual(studio.sameAs, messengerUrls, path);
-          assert.deepEqual(studio.contactPoint.map(point => [point['@type'], point.name, point.url]), [
-            ['ContactPoint', 'Telegram', contacts.telegram], ['ContactPoint', 'MAX', contacts.max],
-          ], path);
+          assert.deepEqual(studio.sameAs, contactProfiles, path);
+          assert.deepEqual(studio.contactPoint.map(point => [point['@type'], point.name, point.url]),
+            messengerChannels.map(([, name, url]) => ['ContactPoint', name, url]), path);
         }
       }
       if (!unindexed.has(path)) {
