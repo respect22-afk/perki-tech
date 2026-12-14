@@ -215,6 +215,8 @@ button, select { cursor: pointer; }
 .lead-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 10px; }
 .lead-policies { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .contact-panel { min-width: 0; display: grid; align-content: start; gap: 8px; margin-top: 20px; }
+.contact-options { display: grid; gap: 8px; min-width: 0; width: 100%; }
+.contact-options > .contact-links { width: 100%; }
 .contact-address__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .contact-email { font-size: clamp(1.05rem, 2vw, 1.45rem); }
 .contact-copy, .contact-link { min-height: 44px; padding: 7px 12px; border: 1px solid currentColor; border-radius: 0; background: transparent; color: inherit; font-size: .875rem; font-weight: 700; }
@@ -257,6 +259,11 @@ button, select { cursor: pointer; }
 }
 .contact-copy-status { margin-top: 4px; font-size: .875rem; }
 .contact-copy-status:empty { display: none; }
+@media (width > 800px) {
+  .contact-options { width: max-content; max-width: 100%; }
+  .contact-options .contact-address__row { justify-content: space-between; }
+  .contact-options .contact-copy-status { contain: inline-size; }
+}
 .inner-hero .contact-address { margin-top: 12px; }
 .contact-hours { font-weight: 700; }
 .contact-response { color: var(--muted); }

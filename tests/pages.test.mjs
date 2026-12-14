@@ -25,10 +25,18 @@ const messengerChannels = [
   ['whatsapp', 'WhatsApp Business', contacts.whatsapp],
 ].filter(([, , url]) => url);
 const messengerUrls = messengerChannels.map(([, , url]) => url);
-const messengerLinks = messengerChannels.map(([channel, , url]) => [channel, url]);
+const contactDraft = 'Здравствуйте! Хочу обсудить задачу для моего бизнеса. Интересуют услуги PERKI.';
+const messengerLinks = messengerChannels.map(([channel, , url]) => [
+  channel, url, channel === 'telegram' ? contactDraft : null,
+]);
 const shortcutLinks = messengerLinks.filter(([channel]) => channel === 'telegram' || channel === 'max');
 const contactLinksIn = html => [...html.matchAll(/data-contact-channel="([^"]+)" href="([^"]+)" target="_blank" rel="noopener noreferrer"/g)]
-  .map(([, channel, url]) => [channel, url]);
+  .map(([, channel, href]) => {
+    const url = new URL(href.replaceAll('&amp;', '&'));
+    const text = url.searchParams.get('text');
+    if (channel === 'telegram') url.searchParams.delete('text');
+    return [channel, url.href, text];
+  });
 
 const builds = [
   { address: 'https://perki.tech/' },

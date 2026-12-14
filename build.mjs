@@ -25,8 +25,13 @@ if ((!localHTTP && siteURL.protocol !== 'https:') || siteURL.username || siteURL
 }
 const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
 
+const telegramChat = contacts.telegram ? new URL(contacts.telegram) : null;
+if (telegramChat) {
+  telegramChat.searchParams.set('text', contacts.telegramDraft);
+  telegramChat.search = telegramChat.search.replaceAll('+', '%20');
+}
 const messengerChannels = [
-  { channel: 'telegram', name: 'Telegram', url: contacts.telegram, icon: true },
+  { channel: 'telegram', name: 'Telegram', url: contacts.telegram, href: telegramChat?.href, icon: true },
   { channel: 'max', name: 'MAX', url: contacts.max, icon: true },
   { channel: 'whatsapp', name: 'WhatsApp Business', url: contacts.whatsapp },
 ].filter(({ url }) => url);
@@ -107,8 +112,7 @@ function footer(home = './', prefix = '') {
       <a href="${prefix}privacy.html">Конфиденциальность</a>${analytics.enabled ? '\n      ' + analyticsSettings : ''}
     </nav>
     <div class="footer__contacts" role="group" aria-label="Контакты PERKI">
-      ${emailContact()}
-      ${messengerLinks()}
+      ${contactOptions()}
     </div>
     <small>© <span id="year">${new Date().getFullYear()}</span> ${escapeHTML(brand.name)}. Информация на сайте не является публичной офертой.</small>
   </div>
@@ -276,8 +280,15 @@ function emailContact() {
 function messengerLinks({ compact = false } = {}) {
   const channels = compact ? messengerChannels.filter(({ icon }) => icon) : messengerChannels;
   if (!channels.length) return '';
-  return `<div class="contact-links${compact ? ' contact-links--compact' : ''} ym-disable-clickmap" role="group" aria-label="Мессенджеры">${channels.map(({ channel, name, url, icon }) =>
-    `<a class="contact-link${compact ? ' contact-link--icon-only' : ''} ym-disable-tracklink" data-contact-channel="${channel}" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (откроется в новой вкладке)"${compact ? ` title="${escapeHTML(name)}"` : ''}>${icon ? '<span class="contact-link__icon" aria-hidden="true"></span>' : ''}${compact ? '' : escapeHTML(name)}</a>`).join('')}</div>`;
+  return `<div class="contact-links${compact ? ' contact-links--compact' : ''} ym-disable-clickmap" role="group" aria-label="Мессенджеры">${channels.map(({ channel, name, url, href = url, icon }) =>
+    `<a class="contact-link${compact ? ' contact-link--icon-only' : ''} ym-disable-tracklink" data-contact-channel="${channel}" href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (откроется в новой вкладке)"${compact ? ` title="${escapeHTML(name)}"` : ''}>${icon ? '<span class="contact-link__icon" aria-hidden="true"></span>' : ''}${compact ? '' : escapeHTML(name)}</a>`).join('')}</div>`;
+}
+
+function contactOptions() {
+  return `<div class="contact-options">
+    ${emailContact()}
+    ${messengerLinks()}
+  </div>`;
 }
 
 function contactSection(product) {
@@ -288,8 +299,7 @@ function contactSection(product) {
         <h2 id="contact-title">Обсудим вашу задачу</h2>
         <p class="intro">Расскажите, какой процесс хотите улучшить. Предложим подходящее решение.</p>
         <div class="contact-panel">
-          ${emailContact()}
-          ${messengerLinks()}
+          ${contactOptions()}
           <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
           <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         </div>
