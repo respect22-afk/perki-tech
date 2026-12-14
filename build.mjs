@@ -36,9 +36,9 @@ const messengerChannels = [
   { channel: 'whatsapp', name: 'WhatsApp Business', url: contacts.whatsapp },
 ].filter(({ url }) => url);
 const studio = {
-  '@type': 'ProfessionalService', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan,
+  '@type': 'Organization', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan,
   description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/',
-  email: contacts.email,
+  email: contacts.email, logo: siteBase + '/assets/favicon-512.png',
   sameAs: [contacts.telegram, contacts.max].filter(Boolean),
   contactPoint: messengerChannels.map(({ name, url }) => ({ '@type': 'ContactPoint', name, url, contactType: 'sales' })),
 };
@@ -89,9 +89,14 @@ const revisions = new Map(await Promise.all(pageAssets.map(async (file) => {
 })));
 const asset = (prefix, file) => `${prefix}assets/${file}?v=${revisions.get(file)}`;
 
+const icons = prefix => `<link rel="icon" type="image/png" sizes="96x96" href="${prefix}assets/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="${prefix}assets/apple-touch-icon.png">`;
+
 if (output.href !== root.href) {
   await mkdir(new URL('assets/labs/', output), { recursive: true });
-  await Promise.all([...pageAssets, ...labScripts, 'labs/land.svg', 'contact-telegram.svg', 'contact-max.svg', 'perki-share.png'].map((file) =>
+  await copyFile(new URL('favicon.ico', root), new URL('favicon.ico', output));
+  const iconFiles = [16, 32, 48, 96, 192, 512].map(size => `favicon-${size}.png`);
+  await Promise.all([...iconFiles, 'apple-touch-icon.png', ...pageAssets, ...labScripts, 'labs/land.svg', 'contact-telegram.svg', 'contact-max.svg', 'perki-share.png'].map((file) =>
     copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))));
 }
 
@@ -228,7 +233,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="PERKI — Усиливаем бизнес технологиями">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
+  ${icons(prefix)}
   <link rel="stylesheet" href="${prefix}assets/theme.css">
   <link rel="stylesheet" href="${asset(prefix, 'styles.css')}">
   <link rel="stylesheet" href="${asset(prefix, 'labs.css')}">${analytics.enabled ? `\n  <link rel="stylesheet" href="${asset(prefix, 'analytics.css')}">
@@ -528,6 +533,7 @@ await write('products/project-map/index.html', `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${analytics.enabled ? '\n<meta name="referrer" content="no-referrer">' : ''}
 <meta name="robots" content="noindex, follow"><meta http-equiv="refresh" content="0;url=${legacyTarget}">
 <link rel="canonical" href="${escapeHTML(siteBase)}/products/service-map/">
+${icons("../../")}
 <title>Карта объектов и график сервиса — ${escapeHTML(brand.name)}</title>
 </head><body><main><p>План-график доступен на странице <a href="${legacyTarget}">Карты объектов и графика сервиса</a>.</p></main></body></html>
 `);

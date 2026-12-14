@@ -61,7 +61,7 @@ for (const { address, overrideSiteURL } of builds) {
     const pages = new Map(await Promise.all([...indexed, ...unindexed.keys()].map(async path => [
       path, await read(!path || path.endsWith('/') ? `${path}index.html` : path),
     ])));
-    assert.deepEqual((await readdir(output)).sort(), ['assets', 'cases', 'demos', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
+    assert.deepEqual((await readdir(output)).sort(), ['assets', 'cases', 'demos', 'favicon.ico', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
     const sitemap = await read('sitemap.xml');
     assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url), indexed.map(path => address + path));
     assert.ok((await read('robots.txt')).includes(`Sitemap: ${address}sitemap.xml`));
@@ -70,6 +70,11 @@ for (const { address, overrideSiteURL } of builds) {
       assert.doesNotMatch(html, /id="analytics-consent"|assets\/analytics\.mjs|googletagmanager\.com|mc\.yandex\.ru/, path);
       assert.doesNotMatch(html, /href="(?:tel|mailto):|data-contact-channel="phone"|"telephone":/, path);
       assert.doesNotMatch(html, /Форма заявки пока недоступна|id="lead-form"/, path);
+      for (const [rel, file] of [['icon', 'favicon-96.png'], ['apple-touch-icon', 'apple-touch-icon.png']]) {
+        const links = [...html.matchAll(/<link rel="([^"]+)"[^>]*href="([^"]+)"/g)].filter(match => match[1].split(' ').includes(rel));
+        assert.equal(links.length, 1, path);
+        assert.equal(new URL(links[0][2], address + path).href, address + 'assets/' + file, path);
+      }
       const canonical = address + (unindexed.get(path) ?? path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.equal(html.includes('name="robots" content="noindex, follow"'), unindexed.has(path), path);
@@ -83,7 +88,7 @@ for (const { address, overrideSiteURL } of builds) {
         for (const [, url] of JSON.stringify(schema).matchAll(/"(?:url|item|@id)":"([^"]+)"/g)) {
           assert.ok(url.startsWith(address) || messengerUrls.includes(url), `${path} → ${url}`);
         }
-        const studios = schema['@graph'].filter(node => node['@type'] === 'ProfessionalService');
+        const studios = schema['@graph'].filter(node => node['@type'] === 'Organization');
         assert.equal(studios.length, unindexed.has(path) ? 0 : 1, path);
         if (studios.length) {
           const [studio] = studios;
@@ -124,6 +129,15 @@ for (const { address, overrideSiteURL } of builds) {
     }
     assert.ok(pages.get('').includes('<title>PERKI — Усиливаем бизнес технологиями</title>'));
     const graph = path => JSON.parse(pages.get(path).match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph'];
+    const website = graph('').find(node => node['@type'] === 'WebSite');
+    assert.equal(website.name, 'PERKI');
+    assert.equal(website.publisher['@id'], address + '#studio');
+    for (const size of [16, 32, 48, 96, 180, 192, 512]) {
+      const file = size === 180 ? 'apple-touch-icon' : `favicon-${size}`;
+      const png = await readFile(join(output, 'assets', file + '.png'));
+      assert.equal(png.readUInt32BE(16), size);
+      assert.equal(png.readUInt32BE(20), size);
+    }
     const catalogGraph = graph('cases/');
     assert.ok(catalogGraph.some(item => item['@type'] === 'CollectionPage' && item.url === address + 'cases/'));
     const caseList = catalogGraph.find(item => item['@type'] === 'ItemList');
