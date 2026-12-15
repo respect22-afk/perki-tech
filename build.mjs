@@ -470,8 +470,8 @@ function casePage(study) {
   const body = primaryHeader(home, { current: 'cases', contact: '#contact' }) + `<main id="main">
   ${caseStory(study, home, breadcrumbs(items))}
   ${caseDemo(study, product, home, labShell(product))}
-  ${contactSection(product)}
   ${otherCases(study, home)}
+  ${contactSection(product)}
 </main>${footer(home, home)}`;
 
   return page({ title: `${study.title} — кейс ${brand.name}`, description: study.description, path, prefix: home, body,

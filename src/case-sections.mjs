@@ -105,7 +105,14 @@ export function caseStory(study, prefix, crumbs) {
     <div class="wrap">
       ${crumbs}
       <p class="kicker">Кейс ${caseNumber(study)} · ${escapeHTML(study.segment)}</p>
-      <h1>${heading(study.title)}</h1>
+      <div class="case-overview">
+        <h1>${heading(study.title)}</h1>
+        <dl class="case-brief">
+          <div><dt>Задача</dt><dd>${escapeHTML(study.summary.problem)}</dd></div>
+          <div><dt>Решение</dt><dd>${escapeHTML(study.summary.solution)}</dd></div>
+          <div><dt>Результат</dt><dd>${escapeHTML(study.summary.result)}</dd></div>
+        </dl>
+      </div>
       <div class="case-hero__actions actions">
         <a class="btn" href="#demo">Попробовать демо</a>
         <a class="text-link" href="#contact">Обсудить похожую задачу</a>
@@ -119,7 +126,7 @@ export function caseStory(study, prefix, crumbs) {
   <section class="section section--line case-narrative" data-block="case-context">
     <div class="wrap section-grid">
       <div><h2>Исходная ситуация</h2><p class="intro">${escapeHTML(study.situation)}</p></div>
-      <div><h3>Бизнес-проблема</h3><p class="intro">${escapeHTML(study.problem)}</p></div>
+      <div><h2>Бизнес-проблема</h2><p class="intro">${escapeHTML(study.problem)}</p></div>
     </div>
   </section>
   <section class="section section--dark case-narrative" data-block="case-solution">
@@ -130,6 +137,7 @@ export function caseStory(study, prefix, crumbs) {
         ${storyVisual(study, prefix)}
       </div>
       <div class="case-features">
+        <h2>Возможности</h2>
         ${study.featureGroups.map(({ title, items, description }) => `<div>
           <h3>${heading(title)}</h3>
           ${description ? `<p>${escapeHTML(description)}</p>` : `<ul class="feature-list">${items.map(item => `<li>${escapeHTML(item)}</li>`).join('')}</ul>`}
@@ -148,7 +156,7 @@ export function caseStory(study, prefix, crumbs) {
 export function caseDemo(study, product, prefix, shell) {
   return `<section class="section section--blue case-demo" id="demo" data-block="case-demo" aria-labelledby="demo-title">
     <div class="wrap">
-      <div class="section-heading">
+      <div class="section-heading section-grid">
         <h2 id="demo-title">Попробуйте демо</h2>
         <div class="case-demo__guide">
           <h3>Связанный продукт</h3>

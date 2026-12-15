@@ -69,9 +69,23 @@
 .case-year li:nth-child(-n + 4) { border-color: var(--accent); }
 .case-year li:nth-child(n + 7):nth-child(-n + 9) { border-color: var(--ink); }
 
+.case-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: var(--grid-gap);
+}
+.case-brief { margin: 0; display: grid; gap: 12px; }
+.case-brief > div { border-top: 1px solid var(--line); padding-top: 9px; }
+.case-brief dt { font-weight: 700; font-size: .875rem; color: var(--muted); }
+.case-brief dd { margin: 3px 0 0; max-width: 48ch; }
+.case-brief > div:last-child { border-top: 2px solid var(--accent); }
+.case-brief > div:last-child dt { color: var(--accent); }
+.case-brief > div:last-child dd { font-weight: 700; font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
 .case-hero h1 {
+  margin: 0;
   max-width: 23ch;
-  font-size: clamp(1.85rem, 5.8vw, 5.3rem);
+  font-size: clamp(1.85rem, 4.65vw, 4.3rem);
   text-wrap: balance;
 }
 .case-hero__actions { margin-top: clamp(15px, 2.5vw, 34px); }
@@ -91,10 +105,15 @@
 }
 .case-metrics dt { color: var(--muted); font-size: .875rem; font-weight: 600; line-height: 1.35; }
 .case-narrative { padding-block: clamp(35px, 5.1vw, 80px); }
-.case-features { display: grid; gap: clamp(16px, 2.7vw, 33px); }
+.case-narrative h2 { font-size: clamp(1.8rem, 3.8vw, 3.5rem); }
+.case-narrative .intro { max-width: 56ch; }
+.case-features h3 { font-size: clamp(1.16rem, 1.65vw, 1.45rem); }
+.case-features h2 + div { margin-top: 16px; }
+.case-features > div + div { margin-top: clamp(16px, 2.7vw, 33px); }
 .case-features h3 + :is(p, ul) { margin-top: 11px; }
 .case-features .feature-list li { padding-block: 10px; }
 .case-features p { color: var(--light-muted); max-width: 60ch; }
+.case-result__copy p:first-child { font-weight: 700; }
 .case-result__copy { display: grid; gap: 10px; max-width: 61ch; font-size: clamp(1.05rem, 1.6vw, 1.24rem); }
 
 .case-visual {
@@ -161,7 +180,8 @@
 [data-block="other-cases"] h2 { margin-bottom: 12px; }
 
 @media (max-width: 800px) {
-  .case-listing__header { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .case-overview, .case-listing__header { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .case-hero h1 { font-size: clamp(1.85rem, 7.5vw, 3.3rem); }
   .case-listing__title span { margin-top: 2px; }
 }
 @media (max-width: 660px) {

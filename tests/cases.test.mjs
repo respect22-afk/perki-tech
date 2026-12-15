@@ -29,7 +29,9 @@ test('Кейсы: у каждого материала есть карточка
     const html = await read(`cases/${slug}/index.html`);
     assert.equal([...html.matchAll(/<h1(?:\s[^>]*)?>/g)].length, 1, slug);
     const blocks = [...html.matchAll(/<section\b[^>]*\bdata-block="([^"]+)"/g)].map(([, name]) => name);
-    assert.deepEqual(blocks, ['case-intro', 'case-context', 'case-solution', 'case-result', 'case-demo', 'contact', 'other-cases']);
+    assert.deepEqual(blocks, ['case-intro', 'case-context', 'case-solution', 'case-result', 'case-demo', 'other-cases', 'contact']);
+    const intro = html.slice(html.indexOf('data-block="case-intro"'), html.indexOf('data-block="case-context"'));
+    for (const point of Object.values(study.summary)) assert.ok(intro.includes(point), slug);
     assert.match(html, /href="#demo">Попробовать демо<\/a>/, slug);
     assert.match(html, /href="#contact">Обсудить похожую задачу<\/a>/, slug);
     assert.match(html, /<details class="case-demo__details" data-case-demo>/, slug);
