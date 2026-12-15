@@ -239,10 +239,21 @@ button, select { cursor: pointer; }
 .faq-list details:last-child { border-bottom: 1px solid var(--line); }
 .faq-list summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-weight: 700; font-size: clamp(1rem, 1.65vw, 1.25rem); }
 .faq-list summary::-webkit-details-marker { display: none; }
-.faq-list summary::after { content: "+"; color: var(--accent); font: 700 1.5rem/1 var(--mono); }
-.faq-list summary:is(:hover, :active) { color: var(--accent); }
-.section--dark .faq-list summary:is(:hover, :active) { color: var(--white); }
-.faq-list details[open] summary::after { content: "−"; }
+.faq-list summary { position: relative; padding-inline-end: 32px; }
+.faq-list summary::before,
+.faq-list summary::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block-start: 50%;
+  width: 14px;
+  height: 2px;
+  transform: translateY(-50%);
+  background-color: currentColor;
+  pointer-events: none;
+}
+.faq-list summary::after { transform: translateY(-50%) rotate(90deg); }
+.faq-list details[open] > summary::after { display: none; }
 .faq-list details p { margin-top: 10px; color: var(--muted); }
 .lead-form, .lead-fields { display: grid; gap: 10px; min-width: 0; }
 .lead-fields { border: 0; padding: 0; margin: 0; }
@@ -456,6 +467,9 @@ button, select { cursor: pointer; }
       border-color var(--interaction-time), outline-color var(--interaction-time), accent-color var(--interaction-time);
   }
   /* Switch the fill and label together so their contrast holds during state changes. */
-  .primary-nav a, .contact-link { transition-property: border-color, outline-color; }
-  .contact-link--icon-only { transition-property: color, outline-color; }
+  .primary-nav a, .contact-link, .btn, .contact-copy, .case-card__link, .lab-button,
+  .hero-showcase__controls button, .case-demo__details > summary,
+  .sales-tabs button, .service-tabs button, .lab-pin, .lab-map__cities button, .crm-record {
+    transition-property: outline-color;
+  }
 }

@@ -69,11 +69,6 @@
   color: var(--on-contrast);
 }
 .product-showcase--dark { border-color: var(--contrast); }
-.case-card--sales {
-  --case-bg: var(--contrast);
-  --case-fg: var(--on-contrast);
-  --case-edge: var(--contrast);
-}
 .hero-showcase__stage { background: var(--contrast); }
 .lab-shell__bar .demo-wordmark { color: var(--on-contrast); }
 .lab-button.lab-button--danger { color: #fff; }
@@ -93,27 +88,21 @@
   background: var(--canvas);
   color: var(--muted);
 }
+[data-edition] .lab-pin--2 {
+  background-color: var(--contrast);
+  color: var(--on-contrast);
+  border-color: var(--muted);
+}
 [data-edition] .lab-pin .lab-pin__label { background-color: var(--canvas); }
 [data-edition] .lab-pin:is(:focus-visible, :hover, :active, [aria-pressed="true"]) .lab-pin__label {
-  background-color: var(--ink);
-  color: var(--canvas);
+  background-color: var(--accent);
+  color: var(--on-accent);
 }
 [data-edition] .section--dark :is(.contact-link, .btn, .contact-copy):focus-visible,
 [data-edition] .product-showcase--dark .btn:focus-visible { outline-color: var(--ink); }
-[data-edition] .section--dark :is(.btn, .contact-copy):is(:hover, :active),
-[data-edition] .product-showcase--dark .btn:is(:hover, :active) {
-  background: var(--ink);
-  color: var(--canvas);
-  border-color: var(--ink);
-}
 [data-edition] .product-showcase--dark .product-showcase__details { color: var(--ink); }
-[data-edition] .product-showcase--dark .product-showcase__details:is(:hover, :active) { color: var(--canvas); }
-[data-edition] .case-card--sales .case-card__link:is(:hover, :active) { color: var(--on-accent); }
-[data-edition] .case-card--sales .case-card__link:is(:hover, :active) .case-card__category b {
-  background: var(--canvas);
-  color: var(--accent);
-}
-[data-edition] .lab-shell__bar .edition-switch:focus-visible { outline-color: var(--accent); }
+.lab-shell__bar .edition-switch:is(:hover, :focus-visible, :active) { color: var(--on-contrast); }
+[data-edition] .lab-shell__bar .edition-switch:is(:hover, :focus-visible, :active) { color: var(--highlight); }
 [data-edition] .lab-shell__bar .contact-links--compact { background: var(--contrast); }
 [data-edition] .lab-shell__bar .contact-link--icon-only { background: var(--contrast); }
 [data-edition] .lab-sales .sales-toolbar .lab-button:focus-visible,
@@ -148,6 +137,30 @@
 [data-edition] :is(.section--blue, .product-showcase--blue, .lab-kpi-receipt, .sales-results) {
   color: var(--on-accent);
 }
+
+
+/* Pair the feedback fill and foreground so Copper never inverts its dark surfaces to platinum. */
+[data-edition] :is(.btn, .contact-copy, .lab-button:not(.lab-button--danger)):not(:disabled):is(:hover, :active),
+[data-edition] .lab-crm .crm-role .lab-button:enabled:is(:hover, :active) {
+  background: var(--highlight);
+  border-color: var(--highlight);
+  color: var(--on-accent);
+}
+[data-edition] :is(.primary-nav a, .hero-showcase__controls button):is(:active, [aria-current], [aria-pressed="true"]),
+[data-edition] :is(.lab-button--primary, .lab-button--action:not(.lab-button--danger), .lab-tabs .lab-button:is([aria-pressed="true"], [aria-selected="true"]), .lab-shell__bar strong) {
+  color: var(--on-accent);
+}
+[data-edition] .primary-nav a:active { background: var(--highlight); }
+@media (hover: hover) {
+  [data-edition] :is(.primary-nav a, .hero-showcase__controls button):hover { background-color: var(--accent); color: var(--on-accent); }
+}
+[data-edition] .hero-showcase__controls button:active { background: var(--highlight); }
+[data-edition] :is(.case-demo__details > summary, .lab-map__cities button, .sales-tabs button, .service-tabs button):is(:hover, :active) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-edition] :is(.sales-tabs button, .service-tabs button)[aria-pressed="true"]:is(:hover, :active) { border-color: var(--accent); }
+[data-edition] .section--blue .text-link:is(:hover, :active) { background: var(--contrast); color: var(--on-contrast); }
 
 /* The outgoing snapshot stays still while the new edition expands. */
 .edition-wave::view-transition { pointer-events: none; }

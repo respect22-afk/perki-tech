@@ -1,11 +1,10 @@
 .section--blue { background: var(--accent); color: var(--white); }
 .section--blue .kicker::before { background: var(--white); }
-.section--blue :is(.intro, .service-list p, .faq-list details p, .faq-list summary::after) { color: var(--white); }
-.section--blue :is(.faq-list details, .service-list article) { border-color: #ffffff70; }
+.section--blue :is(.intro, .service-list p, .faq-list details p) { color: var(--on-accent); }
+.section--blue :is(.faq-list details, .service-list article) { border-color: color-mix(in srgb, var(--on-accent) 48%, transparent); }
 .section--blue .btn { background: var(--white); border-color: var(--white); color: var(--ink); }
 .section--blue .btn:not(:disabled):is(:hover, :active) { background: var(--ink); border-color: var(--ink); color: var(--white); }
 .section--blue .btn:focus-visible { outline-color: var(--white); }
-.section--blue .faq-list summary:is(:hover, :active) { color: var(--white); }
 .section--dark .calculator { border-color: var(--white); }
 .section--dark .calculator__inputs { background: var(--white); color: var(--ink); }
 
