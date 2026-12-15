@@ -10,7 +10,7 @@ function initShowcase(root) {
 
   const sources = slides.map((slide) => ({
     title: slide.dataset.title,
-    href: slide.querySelector('.hero-showcase__screen')?.getAttribute('href'),
+    href: slide.querySelector('.hero-showcase__target')?.getAttribute('href'),
   }));
   if (!sources.every(({ title, href }) => title && href)) return;
 
@@ -50,7 +50,7 @@ function initShowcase(root) {
   function setAutomatic(value) {
     automatic = value;
     motionButton.textContent = value ? 'Пауза' : 'Автосмена';
-    motionButton.setAttribute('aria-label', value ? 'Остановить автоматическую смену' : 'Запустить автоматическую смену');
+    motionButton.setAttribute('aria-label', value ? 'Пауза — остановить автоматическую смену' : 'Автосмена — запустить автоматическую смену');
     schedule();
   }
 

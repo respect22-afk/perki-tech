@@ -146,7 +146,7 @@
 
 @media (max-width: 740px) {
   .lab-kpi-content { grid-template-columns: minmax(0, 1fr); }
-  .lab-pin__label { display: none; }
+  .lab-pin__label { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; padding: 0; }
 }
 @media (max-width: 420px) {
   .lab-kpi-models { grid-template-columns: minmax(0, 1fr); }

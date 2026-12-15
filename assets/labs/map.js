@@ -32,7 +32,7 @@ export function mapMarkup({ counts, selected = '', legend = '', statuses = new M
   });
   const buttons = points.map(({ id, count, city, colorIndex }) => `<button
     type="button" class="lab-pin lab-pin--${colorIndex}" data-city="${id}" aria-pressed="${id === selected}"
-    style="--city-x:${city.x.toFixed(2)}%;--city-y:${city.y.toFixed(2)}%" aria-label="${city.label}: ${count}" title="${city.label}: ${count}">${count}${labelledCities.has(id) ? `<span class="lab-pin__label" aria-hidden="true">${city.label}</span>` : ''}</button>`).join('');
+    style="--city-x:${city.x.toFixed(2)}%;--city-y:${city.y.toFixed(2)}%" title="${city.label}: ${count}">${count} <span class="${labelledCities.has(id) ? 'lab-pin__label' : 'visually-hidden'}">${city.label}</span></button>`).join('');
   const cityList = points.map(({ id, count, city }) =>
     `<button type="button" data-city="${id}" aria-pressed="${id === selected}">${city.label} <span>${count}</span></button>`
   ).join('');

@@ -12,6 +12,7 @@
 .hero-showcase__slide[hidden], .hero-showcase__controls[hidden] { display: none; }
 
 .hero-showcase__screen {
+  position: relative;
   display: block;
   width: 100%;
   min-width: 0;
@@ -21,7 +22,8 @@
   text-decoration: none;
 }
 
-.hero-showcase__screen:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+.hero-showcase__target { position: absolute; inset: 0; z-index: 2; }
+.hero-showcase__target:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .hero-showcase__screen:active { outline-color: var(--white); }
 
 .hero-showcase__controls {
@@ -97,7 +99,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-showcase__slide--entering { animation: hero-showcase-appear .34s cubic-bezier(.2, .8, .25, 1) both; }
+  .hero-showcase__slide--entering { animation: hero-showcase-appear .22s cubic-bezier(.2, .8, .25, 1) both; }
 }
 
 @keyframes hero-showcase-appear {

@@ -29,7 +29,7 @@ function cardVisual(study) {
 function caseCard(study, prefix, tag) {
   const id = 'case-card-' + study.slug;
   return `<article class="case-card case-card--${study.visual.kind}" data-case-card="${study.slug}">
-    <a class="case-card__link" href="${caseURL(prefix, study)}" aria-labelledby="${id}">
+    <a class="case-card__link" href="${caseURL(prefix, study)}">
       <p class="case-card__category"><b>${caseNumber(study)}</b> <span>${escapeHTML(study.segment)}</span></p>
       <div class="case-card__visual">${cardVisual(study)}</div>
       <div class="case-card__heading">

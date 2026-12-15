@@ -17,7 +17,7 @@ test('Кейсы: основное меню, компактный блок гл�
   for (const [html, prefix, tag] of [[home, '', 'h3'], [catalog, '../', 'h2']]) {
     assert.deepEqual([...html.matchAll(/data-case-card="([^"]+)"/g)].map(([, slug]) => slug), caseStudies.map(item => item.slug));
     for (const { slug } of caseStudies) {
-      assert.ok(html.includes(`href="${prefix}cases/${slug}/" aria-labelledby="case-card-${slug}"`), slug);
+      assert.ok(html.includes(`class="case-card__link" href="${prefix}cases/${slug}/"`), slug);
       assert.ok(html.includes(`<${tag} class="case-card__title" id="case-card-${slug}">`), slug);
     }
   }

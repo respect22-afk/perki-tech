@@ -147,14 +147,17 @@ function heroShowcase() {
   return `<div class="hero-showcase" data-showcase role="region" aria-label="Витрина продуктов PERKI">
   <div class="hero-showcase__stage" id="hero-interface">
     ${slides.map(({ slug, title, preview }, index) => `<article class="hero-showcase__slide" data-showcase-slide data-title="${heading(title)}"${index ? ' hidden' : ''}>
-      <a class="hero-showcase__screen" href="products/${slug}/" aria-label="${escapeHTML(title)}">${interfacePreview(preview)}</a>
+      <div class="hero-showcase__screen">
+        ${interfacePreview(preview)}
+        <a class="hero-showcase__target" href="products/${slug}/" aria-label="${escapeHTML(title)}"></a>
+      </div>
     </article>`).join('\n    ')}
   </div>
   <div class="hero-showcase__controls" data-showcase-controls hidden>
     <div class="hero-showcase__choices" aria-label="Выбор продукта" role="group">
       ${slides.map(({ showcase }, index) => `<button type="button" data-showcase-choice aria-pressed="${index === 0}" aria-controls="hero-interface">${escapeHTML(showcase)}</button>`).join('')}
     </div>
-    <button type="button" data-showcase-motion aria-label="Остановить автоматическую смену">Пауза</button>
+    <button type="button" data-showcase-motion aria-label="Пауза — остановить автоматическую смену">Пауза</button>
   </div>
   <p class="hero-showcase__caption" data-showcase-caption><a class="text-link" data-showcase-link href="products/${slides[0].slug}/">${heading(slides[0].title)}</a><span>Интерфейс демо</span></p>
   <p class="hero-showcase__status" data-showcase-status aria-live="polite" aria-atomic="true"></p>

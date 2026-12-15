@@ -1,5 +1,6 @@
 /* Page palette. Existing components use --ink for foreground and --white for paper. */
 :root {
+  color-scheme: light;
   --canvas: var(--white);
   --surface: var(--white);
   --contrast: var(--ink);
@@ -39,6 +40,11 @@
   background: transparent;
   color: inherit;
 }
+/* Reserve space while deferred scripts attach their handlers. */
+@media (scripting: enabled) {
+  .edition-switch[hidden], .mail-shortcut button[hidden] { display: grid !important; visibility: hidden; }
+  .hero-showcase__controls[hidden] { display: flex !important; visibility: hidden; }
+}
 .edition-switch:is(:hover, :focus-visible, :active) { color: var(--accent); }
 .edition-switch:focus-visible { outline-offset: -3px; }
 .edition-switch .sun, [data-edition] .edition-switch .moon { display: none; }
@@ -69,7 +75,6 @@
   --case-edge: var(--contrast);
 }
 .hero-showcase__stage { background: var(--contrast); }
-.hero-showcase__screen:focus-visible { outline-color: var(--on-contrast); }
 .lab-shell__bar .demo-wordmark { color: var(--on-contrast); }
 .lab-button.lab-button--danger { color: #fff; }
 .lab-button.lab-button--danger:enabled:is(:hover, :active) { color: #fff; }
@@ -80,12 +85,10 @@
 }
 [data-edition] .interface-preview { --pv-muted: var(--muted); --pv-line: #49494e; }
 [data-edition] .interface-preview__map, [data-edition] .lab-map {
-  background-color: #434346;
-  background-blend-mode: multiply;
+  background-color: var(--canvas);
   border-color: var(--line);
 }
 [data-edition] .case-map { background: var(--surface); }
-[data-edition] .case-map img { filter: grayscale(1) brightness(.42); }
 [data-edition] :is(.lab-map__source, .interface-preview__map-source, .case-map small) {
   background: var(--canvas);
   color: var(--muted);
@@ -136,6 +139,11 @@
   border-color: var(--line);
 }
 [data-edition] .lead-fields :is(input, select, textarea):focus-visible { outline-color: var(--accent); }
+[data-edition] .lab-kpi-compare > div:first-child {
+  background: var(--contrast);
+  color: var(--on-contrast);
+}
+[data-edition] .service-status--finished { background: var(--contrast); color: var(--ink); }
 [data-edition] .section--dark .calculator { border-color: var(--line); }
 [data-edition] :is(.section--blue, .product-showcase--blue, .lab-kpi-receipt, .sales-results) {
   color: var(--on-accent);
