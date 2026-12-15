@@ -1,0 +1,142 @@
+/* Page palette. Existing components use --ink for foreground and --white for paper. */
+:root {
+  --canvas: var(--white);
+  --surface: var(--white);
+  --contrast: var(--ink);
+  --on-contrast: var(--white);
+  --on-accent: var(--white);
+  --control-line: #858585;
+  --wash: #eaf0ff;
+}
+:root[data-edition="copper"] {
+  color-scheme: dark;
+  --canvas: #18181B;
+  --surface: #262629;
+  --contrast: #09090B;
+  --ink: #F2F2F0;
+  --white: var(--canvas);
+  --accent: #D98245;
+  --highlight: #FF9D59;
+  --on-contrast: var(--ink);
+  --on-accent: #101010;
+  --muted: #B4B4B8;
+  --light-muted: var(--muted);
+  --line: #38383C;
+  --light-line: var(--line);
+  --control-line: #838388;
+  --wash: var(--surface);
+  background: var(--canvas);
+  color: var(--ink);
+}
+.brand-controls { display: flex; align-items: center; gap: clamp(2px, .7vw, 10px); }
+.edition-switch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.edition-switch:is(:hover, :focus-visible, :active) { color: var(--accent); }
+.edition-switch:focus-visible { outline-offset: -3px; }
+.edition-switch .sun, [data-edition] .edition-switch .moon { display: none; }
+[data-edition] .edition-switch .sun { display: inline; }
+[data-edition] .edition-switch:hover { color: var(--highlight); }
+@media (min-width: 1161px) and (max-width: 1330px) {
+  .primary-nav { gap: 1px; }
+  .primary-nav a { padding-inline: 8px; }
+  .topbar__cta { padding-inline: 11px; }
+}
+@media (max-width: 500px) {
+  .lab-embed .lab-shell__bar { gap: 2px; padding-inline: 6px; }
+  .lab-embed .lab-shell__bar p { order: 2; width: 100%; }
+  .lab-embed .lab-shell__bar strong { display: none; }
+}
+:where(.lab-shell__body, .lead-form) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not([aria-invalid="true"], :focus, :hover) {
+  border-color: var(--control-line);
+}
+.section--dark, .product-showcase--dark, .lab-shell__bar, .interface-preview__barhead,
+.lab-sales .sales-toolbar, .lab-crm .crm-bar, .inner-hero--calculation .product-facts {
+  background: var(--contrast);
+  color: var(--on-contrast);
+}
+.product-showcase--dark { border-color: var(--contrast); }
+.case-card--sales {
+  --case-bg: var(--contrast);
+  --case-fg: var(--on-contrast);
+  --case-edge: var(--contrast);
+}
+.hero-showcase__stage { background: var(--contrast); }
+.hero-showcase__screen:focus-visible { outline-color: var(--on-contrast); }
+.lab-shell__bar .demo-wordmark { color: var(--on-contrast); }
+.lab-button.lab-button--danger { color: #fff; }
+.lab-button.lab-button--danger:enabled:is(:hover, :active) { color: #fff; }
+
+[data-edition] :is(.lab-shell, .interface-preview, .case-visual, .calculator__inputs) {
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+[data-edition] .interface-preview { --pv-muted: var(--muted); --pv-line: #49494e; }
+[data-edition] .interface-preview__map, [data-edition] .lab-map {
+  background-color: #434346;
+  background-blend-mode: multiply;
+  border-color: var(--line);
+}
+[data-edition] .case-map { background: var(--surface); }
+[data-edition] .case-map img { filter: grayscale(1) brightness(.42); }
+[data-edition] :is(.lab-map__source, .interface-preview__map-source, .case-map small) {
+  background: var(--canvas);
+  color: var(--muted);
+}
+[data-edition] .lab-pin .lab-pin__label { background-color: var(--canvas); }
+[data-edition] .lab-pin:is(:focus-visible, :hover, :active, [aria-pressed="true"]) .lab-pin__label {
+  background-color: var(--ink);
+  color: var(--canvas);
+}
+[data-edition] .section--dark :is(.contact-link, .btn, .contact-copy):focus-visible,
+[data-edition] .product-showcase--dark .btn:focus-visible { outline-color: var(--ink); }
+[data-edition] .section--dark :is(.btn, .contact-copy):is(:hover, :active),
+[data-edition] .product-showcase--dark .btn:is(:hover, :active) {
+  background: var(--ink);
+  color: var(--canvas);
+  border-color: var(--ink);
+}
+[data-edition] .product-showcase--dark .product-showcase__details { color: var(--ink); }
+[data-edition] .product-showcase--dark .product-showcase__details:is(:hover, :active) { color: var(--canvas); }
+[data-edition] .case-card--sales .case-card__link:is(:hover, :active) { color: var(--on-accent); }
+[data-edition] .case-card--sales .case-card__link:is(:hover, :active) .case-card__category b {
+  background: var(--canvas);
+  color: var(--accent);
+}
+[data-edition] .lab-shell__bar .edition-switch:focus-visible { outline-color: var(--accent); }
+[data-edition] .lab-shell__bar .contact-links--compact { background: var(--contrast); }
+[data-edition] .lab-shell__bar .contact-link--icon-only { background: var(--contrast); }
+[data-edition] .lab-sales .sales-toolbar .lab-button:focus-visible,
+[data-edition] .lab-service .service-app__head .lab-button:focus-visible { outline-color: var(--highlight); }
+[data-edition] .lab-crm .crm-role .lab-button[aria-pressed="true"]:not(:hover, :active) { color: var(--on-accent); }
+[data-edition] .lab-button:not(.lab-button--action, .lab-button--primary, [aria-pressed="true"], [aria-selected="true"]):not(:hover, :active),
+[data-edition] .lab-sales .sales-quiet { border-color: var(--control-line); }
+[data-edition] .lab-button.lab-button--action:not(.lab-button--danger) { --action-hover: var(--highlight); }
+[data-edition] .lab-crm { --crm-line: var(--line); --crm-muted: var(--muted); }
+[data-edition] .lab-crm .crm-role .lab-button:not([aria-pressed="true"]) { color: var(--ink); }
+[data-edition] .lab-crm .crm-role .lab-button { border-color: var(--control-line); }
+[data-edition] .lab-crm .crm-role .lab-button:focus-visible { outline-color: var(--ink); }
+[data-edition] .lab-service {
+  --service-paper: var(--canvas);
+  --service-line: var(--line);
+  --service-muted: var(--muted);
+}
+[data-edition] .lab-sales .sales-toolbar .sales-eyebrow { color: var(--muted); opacity: 1; }
+[data-edition] :is(.lead-field-error, .lead-fields [aria-invalid="true"]) { color: #ffb5af; }
+[data-edition] :is(.lead-form .btn, .lab-button.lab-button--action):disabled {
+  color: var(--muted);
+  background: var(--line);
+  border-color: var(--line);
+}
+[data-edition] .lead-fields :is(input, select, textarea):focus-visible { outline-color: var(--accent); }
+[data-edition] .section--dark .calculator { border-color: var(--line); }
+[data-edition] :is(.section--blue, .product-showcase--blue, .lab-kpi-receipt, .sales-results) {
+  color: var(--on-accent);
+}

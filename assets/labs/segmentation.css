@@ -61,10 +61,10 @@
 .lab-segmentation .seg-legend > span:last-child::before { background: var(--ink); }
 .lab-segmentation .seg-bars { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
 .lab-segmentation .seg-bars__label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .9rem; }
-.lab-segmentation .seg-bars__track { display: flex; height: 9px; margin-top: 5px; background: #eaf0ff; }
+.lab-segmentation .seg-bars__track { display: flex; height: 9px; margin-top: 5px; background: var(--wash); }
 .lab-segmentation .seg-bars__track > span { background: var(--accent); }
 .lab-segmentation .seg-bars__track > span:last-child { background: var(--ink); }
-.lab-segmentation .seg-issues > div { background: #eaf0ff; }
+.lab-segmentation .seg-issues > div { background: var(--wash); }
 .lab-segmentation .seg-issues strong { color: var(--accent); }
 .lab-segmentation .seg-scroll th,
 .lab-segmentation .seg-scroll td { white-space: normal; }
@@ -73,7 +73,7 @@
 .lab-segmentation .seg-next {
   display: grid;
   gap: 5px;
-  background: #eaf0ff;
+  background: var(--wash);
   border-left: 4px solid var(--accent);
   padding: 12px 15px;
   font-size: .9375rem;

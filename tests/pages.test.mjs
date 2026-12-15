@@ -99,6 +99,9 @@ for (const { address, overrideSiteURL } of builds) {
             messengerChannels.map(([, name, url]) => ['ContactPoint', name, url]), path);
         }
       }
+      assert.ok(html.indexOf("localStorage.getItem('perki.edition')") > 0, path);
+      assert.ok(html.indexOf("localStorage.getItem('perki.edition')") < html.indexOf('<link rel="stylesheet"'), path);
+      assert.equal([...html.matchAll(/data-edition-switch/g)].length, path === legacyPath ? 0 : 1, path);
       if (!unindexed.has(path)) {
         const header = html.match(/<header class="topbar"[^>]*>([\s\S]+?)<\/header>/)?.[1];
         assert.ok(header, path);

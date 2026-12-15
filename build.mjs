@@ -82,7 +82,7 @@ const labSheets = labFiles.filter(file => file.endsWith('.css'));
 const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file => `labs/${file}`);
 const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
 const pageAssets = [
-  'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
+  'edition.css', 'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
   'case-studies.css', 'lead-form.mjs', 'lead-shared.mjs',
   ...(analytics.enabled ? ['analytics.mjs', 'analytics.css'] : []),
   ...labSheets.map(file => 'labs/' + file),
@@ -105,6 +105,18 @@ if (output.href !== root.href) {
   await Promise.all([...iconFiles, 'apple-touch-icon.png', ...pageAssets, ...labScripts, 'labs/land.svg', 'contact-telegram.svg', 'contact-max.svg', 'perki-share.png'].map((file) =>
     copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))));
 }
+
+// Run before the first stylesheet, including on the legacy redirect.
+const restoreEdition = `<script>try {
+  if (localStorage.getItem('perki.edition') === 'copper') document.documentElement.dataset.edition = 'copper';
+} catch {}</script>`;
+
+const editionSwitch = `<button hidden type="button" class="edition-switch" data-edition-switch aria-label="Включить медную тему">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <path class="moon" d="M20.9 14.2A9.2 9.2 0 0 1 9.8 3.1a9.2 9.2 0 1 0 11.1 11.1Z"/>
+    <g class="sun"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></g>
+  </svg>
+</button>`;
 
 function wordmark(home) {
   return `<a class="wordmark" href="${home}" aria-label="${escapeHTML(brand.name)} — главная">${escapeHTML(brand.wordmark)}<span aria-hidden="true">.</span></a>`;
@@ -201,7 +213,7 @@ function primaryHeader(prefix = '', {
   ];
   return `<header class="topbar" data-block="navigation">
   <div class="wrap topbar__inner">
-    ${wordmark(prefix || '#top')}
+    <div class="brand-controls">${wordmark(prefix || '#top')}${editionSwitch}</div>
     <nav class="primary-nav" id="primary-nav" aria-label="Основная навигация">
       ${links.map(([section, href, label]) => `<a href="${href}"${section === 'cases' ? ' class="primary-nav__cases"' : ''}${section === current ? ` aria-current="${currentType}"` : ''}>${heading(label)}</a>`).join('\n      ')}
     </nav>
@@ -222,6 +234,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  ${restoreEdition}
   <meta name="viewport" content="width=device-width, initial-scale=1">${analytics.enabled ? '\n  <meta name="referrer" content="no-referrer">' : ''}
   <title>${escapeHTML(title)}</title>
   <meta name="description" content="${escapeHTML(description)}">
@@ -251,6 +264,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   ${caseStyles ? `<link rel="stylesheet" href="${asset(prefix, 'case-studies.css')}">` : ''}
   ${labSheets.filter(file => file === lab + '.css').map(file =>
     `<link rel="stylesheet" href="${asset(prefix, 'labs/' + file)}">`).join('\n  ')}
+  <link rel="stylesheet" href="${asset(prefix, 'edition.css')}">
   <script src="${asset(prefix, 'app.js')}" defer></script>
   ${lead ? `<script type="module" src="${asset(prefix, 'lead-form.mjs')}"></script>` : ''}
   ${lab ? `<script type="module" src="${asset(prefix, 'labs.js')}"></script>` : ''}
@@ -338,7 +352,7 @@ function contactSection(product) {
 function labShell(product, { standalone = false } = {}) {
   const lab = escapeHTML(product.lab);
   return `<div class="lab-shell">
-    <div class="lab-shell__bar"><span class="demo-wordmark">${escapeHTML(brand.wordmark)}<span>.</span></span><p>${escapeHTML(product.title)}</p><strong>Демо</strong>${standalone ? messengerLinks({ compact: true }) : ''}</div>
+    <div class="lab-shell__bar"><div class="brand-controls"><span class="demo-wordmark">${escapeHTML(brand.wordmark)}<span>.</span></span>${standalone ? editionSwitch : ''}</div><p>${escapeHTML(product.title)}</p><strong>Демо</strong>${standalone ? messengerLinks({ compact: true }) : ''}</div>
     <div class="lab-shell__body lab-${lab} ym-disable-clickmap ym-disable-tracklink" data-lab="${lab}" data-lab-live data-initial="${escapeHTML(product.variant || '')}">
       <p>Интерфейс загружается.</p>
       <noscript><p>Для интерактивного интерфейса нужен JavaScript. Описание продукта доступно на странице.</p></noscript>
@@ -557,6 +571,8 @@ await write('products/project-map/index.html', `<!doctype html>
 <meta name="robots" content="noindex, follow"><meta http-equiv="refresh" content="0;url=${legacyTarget}">
 <link rel="canonical" href="${escapeHTML(siteBase)}/products/service-map/">
 ${icons("../../")}
+${restoreEdition}
+<link rel="stylesheet" href="${asset('../../', 'edition.css')}">
 <title>Карта объектов и график сервиса — ${escapeHTML(brand.name)}</title>
 </head><body><main><p>План-график доступен на странице <a href="${legacyTarget}">Карты объектов и графика сервиса</a>.</p></main></body></html>
 `);

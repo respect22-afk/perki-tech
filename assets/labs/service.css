@@ -12,7 +12,7 @@
 .lab-service .service-app {
   min-width: 0;
   border: 1px solid var(--service-ink);
-  background: #fff;
+  background: var(--surface);
 }
 
 .lab-service .service-app__head {
@@ -21,8 +21,8 @@
   align-items: center;
   gap: 16px;
   padding: clamp(16px, 3vw, 26px);
-  background: var(--service-ink);
-  color: #fff;
+  background: var(--contrast);
+  color: var(--on-contrast);
 }
 
 .lab-service .service-app__head p {
@@ -46,7 +46,7 @@
 
 .lab-service .service-app__head-actions > span {
   padding: 4px 8px;
-  border: 1px solid #fff;
+  border: 1px solid currentColor;
   font-size: .8125rem;
   white-space: nowrap;
 }
@@ -72,7 +72,7 @@
 }
 
 .lab-service .service-tabs button {
-  background: #fff;
+  background: var(--surface);
   color: var(--service-ink);
   border: 0;
   padding: 9px 13px;
@@ -83,7 +83,7 @@
 
 .lab-service .service-tabs button[aria-pressed="true"] {
   background: var(--service-accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .lab-service .service-tabs button:is(:hover, :active) { background-color: var(--ink); color: var(--white); }
@@ -134,12 +134,12 @@
   gap: 5px;
   min-width: 0;
   padding: clamp(10px, 2vw, 18px);
-  background: #fff;
+  background: var(--surface);
 }
 
 .lab-service .service-metrics > div:first-child {
   background: var(--service-accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .lab-service .service-metrics span {
@@ -166,7 +166,7 @@
   display: grid;
   align-content: start;
   border-right: 1px solid var(--service-line);
-  background: #f5f5f5;
+  background: var(--service-paper);
 }
 
 .lab-service .service-map-view__list {
@@ -222,7 +222,7 @@
 }
 
 .lab-service .service-month {
-  background: #eee;
+  background: var(--service-paper);
   border: 1px solid var(--service-line);
   min-height: 300px;
   min-width: 0;
@@ -235,7 +235,7 @@
   gap: 7px;
   border-top: 3px solid var(--service-ink);
   border-bottom: 1px solid var(--service-line);
-  background: #fff;
+  background: var(--surface);
   padding: 10px;
 }
 
@@ -252,7 +252,7 @@
   min-width: 0;
   padding: 11px;
   border: 1px solid var(--service-line);
-  background: #fff;
+  background: var(--surface);
 }
 
 .lab-service .service-card[draggable="true"] { cursor: grab; }
@@ -268,12 +268,12 @@
 .lab-service .service-card__meta > :last-child { color: var(--service-muted); }
 .lab-service .service-status { padding: 4px 6px; border: 1px solid currentColor; }
 .lab-service .service-status--active {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--service-accent);
   border-color: var(--service-accent);
 }
 .lab-service .service-status--finished {
-  color: #fff;
+  color: var(--canvas);
   background: var(--service-ink);
   border-color: var(--service-ink);
 }
@@ -304,7 +304,7 @@
   color: var(--service-muted);
 }
 .lab-service .service-carry {
-  background: #fff;
+  background: var(--surface);
   border-left: 3px solid var(--service-accent);
 }
 .lab-service .service-carry button {
@@ -336,7 +336,7 @@
   max-height: min(91vh, 810px);
   padding: 0;
   border: 1px solid var(--service-ink);
-  background: #fff;
+  background: var(--surface);
   color: var(--service-ink);
 }
 .lab-service .service-dialog::backdrop { background: rgb(16 16 16 / .72); }
@@ -349,7 +349,7 @@
   gap: 12px;
   padding: 12px 17px;
 }
-.lab-service .service-dialog__head { background: var(--service-ink); color: #fff; }
+.lab-service .service-dialog__head { background: var(--contrast); color: var(--on-contrast); }
 .lab-service .service-dialog__head strong { font-size: 1.25rem; letter-spacing: -.02em; }
 .lab-service .service-dialog__foot { border-top: 1px solid var(--service-line); }
 .lab-service .service-dialog__body { display: grid; gap: 14px; padding: 14px 17px; overflow: auto; }

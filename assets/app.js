@@ -165,6 +165,40 @@ function initEmailCopy() {
   }
 }
 
+function initEdition() {
+  const button = document.querySelector('[data-edition-switch]');
+  if (!button) return;
+  const root = document.documentElement;
+  const key = 'perki.edition';
+  function apply(copper) {
+    if (copper) root.dataset.edition = 'copper';
+    else delete root.dataset.edition;
+    const label = copper ? 'Включить светлую тему' : 'Включить медную тему';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
+  apply(root.dataset.edition === 'copper');
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const copper = root.dataset.edition !== 'copper';
+    apply(copper);
+    try {
+      localStorage.setItem(key, copper ? 'copper' : 'light');
+    } catch {
+      // The selected edition still works in this document with storage disabled.
+    }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) apply(event.newValue === 'copper');
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      try { apply(localStorage.getItem(key) === 'copper'); } catch { /* Storage is optional. */ }
+    }
+  });
+}
+
+initEdition();
 initNavigation();
 initCalculator();
 initContactStatus();
