@@ -7,7 +7,10 @@ const denied = {
   ad_user_data: 'denied', ad_personalization: 'denied',
 };
 const anchorIds = new Set(['', '#top', '#main', '#solutions', '#cases', '#process', '#insights',
-  '#services', '#contact', '#demo', '#scenario', '#tools', '#development', '#about', '#faq']);
+  '#services', '#contact', '#demo', '#scenario', '#tools', '#development', '#about', '#faq',
+  '#tasks', '#terms', '#examples', '#product-grid', '#contact-options',
+  '#solution-excel', '#solution-calc', '#solution-analytics', '#solution-crm',
+  '#solution-kpi', '#solution-web', '#solution-site', '#solution-bot']);
 const contactChannels = new Set(['telegram', 'max', 'whatsapp']);
 
 const panel = document.getElementById('analytics-consent');

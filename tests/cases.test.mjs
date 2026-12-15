@@ -12,8 +12,8 @@ test('Кейсы: основное меню, компактный блок гл�
   assert.match(catalog, /<a href="\.\.\/cases\/" class="primary-nav__cases" aria-current="page">Кейсы<\/a>/);
   const calculator = home.indexOf('data-block="calculator"');
   const listing = home.indexOf('data-block="cases"');
-  const development = home.indexOf('data-block="development"');
-  assert.ok(calculator >= 0 && listing > calculator && development > listing);
+  const process = home.indexOf('data-block="process"');
+  assert.ok(listing >= 0 && calculator > listing && process > calculator);
   for (const [html, prefix, tag] of [[home, '', 'h3'], [catalog, '../', 'h2']]) {
     assert.deepEqual([...html.matchAll(/data-case-card="([^"]+)"/g)].map(([, slug]) => slug), caseStudies.map(item => item.slug));
     for (const { slug } of caseStudies) {

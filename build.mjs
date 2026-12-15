@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,6 +8,8 @@ import { caseDemo, caseListing, casePath, caseStory, otherCases, productCaseLink
 import { contacts } from './src/contacts.mjs';
 import { escapeHTML, heading } from './src/html.mjs';
 import { insights } from './src/insights.mjs';
+import { needsList, serviceList, estimateTypes, estimateLink, kworkLink } from './src/customer-first.mjs';
+import { estimateTitle, estimateDescription, estimateBody } from './src/estimate-page.mjs';
 import { interfacePreview } from './src/previews.mjs';
 import { leadSchedule } from './src/lead-schedule.mjs';
 import { analyticsOptions, analyticsPanel, analyticsPrivacy, analyticsSettings } from './src/analytics.mjs';
@@ -24,6 +26,17 @@ if ((!localHTTP && siteURL.protocol !== 'https:') || siteURL.username || siteURL
   throw new Error('SITE_URL должен содержать адрес сайта HTTPS без логина, пароля, параметров и якоря. HTTP доступен для локальной сборки.');
 }
 const siteBase = siteURL.origin + siteURL.pathname.replace(/\/+$/, '');
+const review = process.env.PERKI_REVIEW === 'true';
+if (review && (!localHTTP || !outputPath)) {
+  throw new Error('Для закрытого превью PERKI_REVIEW укажите локальный SITE_URL и отдельный --output.');
+}
+if (!review) {
+  const hasDraft = await access(new URL('estimate/index.html', output)).then(() => true, error => {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  });
+  if (hasDraft) throw new Error('В папке сборки остался черновой расчёт. Укажите пустой --output для публичной сборки.');
+}
 
 const telegramChat = contacts.telegram ? new URL(contacts.telegram) : null;
 if (telegramChat) {
@@ -51,8 +64,8 @@ const studio = {
 
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const write = (path, content) => writeFile(new URL(path, output), content);
-const analytics = analyticsOptions(process.env);
-const showLeadForm = process.env.LEAD_FORM_PUBLIC === 'true';
+const analytics = analyticsOptions(review ? {} : process.env);
+const showLeadForm = !review && process.env.LEAD_FORM_PUBLIC === 'true';
 const leadTemplate = showLeadForm ? await read('src/lead-form.html') : '';
 const leadConfig = {
   endpoint: process.env.LEAD_ENDPOINT || '',
@@ -83,7 +96,7 @@ const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file
 const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
 const pageAssets = [
   'edition.css', 'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
-  'case-studies.css', 'founder-portrait.webp', 'lead-form.mjs', 'lead-shared.mjs',
+  'case-studies.css', 'customer-first.css', ...(review ? ['project-estimate.mjs'] : []), 'founder-portrait.webp', 'lead-form.mjs', 'lead-shared.mjs',
   ...(analytics.enabled ? ['analytics.mjs', 'analytics.css'] : []),
   ...labSheets.map(file => 'labs/' + file),
 ];
@@ -122,16 +135,20 @@ function wordmark(home) {
   return `<a class="wordmark" href="${home}" aria-label="${escapeHTML(brand.name)} — главная">${escapeHTML(brand.wordmark)}<span aria-hidden="true">.</span></a>`;
 }
 
-function footer(home = './', prefix = '', { contactsInFooter = false } = {}) {
+function footer(home = './', prefix = '', { contactsInFooter = false, product } = {}) {
   return `<footer class="footer" data-block="footer">
   <div class="wrap footer__grid">
     ${wordmark(home)}
     <p>${escapeHTML(brand.slogan)}</p>
     <nav aria-label="Навигация в подвале">
+
+      <a href="${home}#about">О PERKI</a>
+      <a href="${home}#tasks">Бизнес-задачи</a>
       <a href="${home}#solutions">Решения</a>
       <a href="${prefix}cases/">Кейсы</a>
-      <a href="${home}#services">Возможности</a>
       <a href="${home}#insights">Бизнес и технологии</a>
+      <a href="${home}#contact">Контакты</a>
+      ${review ? estimateLink(prefix, estimateTypes[product?.slug], 'Калькулятор стоимости', product?.slug) : ''}
       <a href="${prefix}privacy.html">Конфиденциальность</a>${analytics.enabled ? '\n      ' + analyticsSettings : ''}
     </nav>
     ${contactsInFooter ? `<div class="footer__contacts" role="group" aria-label="Контакты PERKI">
@@ -164,29 +181,6 @@ function heroShowcase() {
 </div>`;
 }
 
-function productCards() {
-  const layouts = [
-    'product-showcase--blue', 'product-showcase--reverse',
-    'product-showcase--dark', 'product-showcase--blue product-showcase--reverse',
-    '', 'product-showcase--dark product-showcase--reverse',
-  ];
-  return products.map(({ slug, category, title, summary, outcome, preview }, index) => `<article class="product-showcase ${layouts[index]}" aria-labelledby="product-${slug}" data-product-card>
-  <div class="product-showcase__body">
-    <p class="product-showcase__label"><span class="product-showcase__number">${String(index + 1).padStart(2, '0')}</span><span>${escapeHTML(category)}</span></p>
-    <h3 id="product-${slug}">${heading(title)}</h3>
-    <div class="product-showcase__info">
-      <p>${escapeHTML(summary)}</p>
-      <p class="product-showcase__benefit">${escapeHTML(outcome)}</p>
-      <div class="actions">
-        <a class="btn product-showcase__demo" href="products/${slug}/#demo" aria-label="Попробовать демо: ${escapeHTML(title)}">Попробовать демо</a>
-        <a class="btn product-showcase__details" href="products/${slug}/" aria-label="Подробнее: ${escapeHTML(title)}">Подробнее</a>
-      </div>
-    </div>
-  </div>
-  <figure class="product-showcase__visual">${interfacePreview(preview)}</figure>
-</article>`).join('\n');
-}
-
 function breadcrumbs(items) {
   return `<nav class="crumbs" aria-label="Хлебные крошки"><ol>${items.map(({ name, href }) =>
     `<li>${href ? `<a href="${href}">${escapeHTML(name)}</a>` : `<span aria-current="page">${escapeHTML(name)}</span>`}</li>`
@@ -207,12 +201,13 @@ function primaryHeader(prefix = '', {
   actionLabel = 'Обсудить задачу', actionTarget = contact,
 } = {}) {
   const links = [
+
+    ['tasks', prefix + '#tasks', 'Бизнес-задачи'],
     ['solutions', prefix + '#solutions', 'Решения'],
     ['cases', prefix + 'cases/', 'Кейсы'],
-    ['process', prefix + '#process', 'Подход'],
+    ['process', prefix + '#process', 'Как работаем'],
     ['insights', prefix + '#insights', 'Бизнес и технологии'],
-    ['services', prefix + '#services', 'Возможности'],
-    ['contact', contact, 'Контакты'],
+    ['about', prefix + '#about', 'О PERKI'],
   ];
   return `<header class="topbar" data-block="navigation">
   <div class="wrap topbar__inner">
@@ -222,13 +217,15 @@ function primaryHeader(prefix = '', {
     </nav>
     <div class="topbar__actions">
       <a class="btn topbar__cta" href="${actionTarget}">${actionLabel}</a>
+
       ${messengerLinks({ compact: true })}
     </div>
   </div>
+  <div class="scroll-progress" data-scroll-progress hidden aria-hidden="true"></div>
 </header>`;
 }
 
-function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website', tracking }) {
+function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, estimate = false, ogType = 'website', tracking }) {
   const canonical = escapeHTML(siteBase + path);
   const shareImage = escapeHTML(siteBase + '/assets/perki-share.png');
   const graph = embed ? schema : [...schema, path === '/' ? { ...studio, founder: { '@id': founder['@id'] } } : studio];
@@ -241,7 +238,7 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   <meta name="viewport" content="width=device-width, initial-scale=1">${analytics.enabled ? '\n  <meta name="referrer" content="no-referrer">' : ''}
   <title>${escapeHTML(title)}</title>
   <meta name="description" content="${escapeHTML(description)}">
-  ${embed ? '<meta name="robots" content="noindex, follow">' : ''}
+  ${review || embed ? '<meta name="robots" content="noindex, follow">' : ''}
   <link rel="canonical" href="${canonical}">
   <meta property="og:type" content="${ogType}">
   <meta property="og:locale" content="ru_RU">
@@ -267,7 +264,10 @@ function page({ title, description, path, body, prefix = '', schema, lab, embed 
   ${caseStyles ? `<link rel="stylesheet" href="${asset(prefix, 'case-studies.css')}">` : ''}
   ${labSheets.filter(file => file === lab + '.css').map(file =>
     `<link rel="stylesheet" href="${asset(prefix, 'labs/' + file)}">`).join('\n  ')}
+
   <link rel="stylesheet" href="${asset(prefix, 'edition.css')}">
+  <link rel="stylesheet" href="${asset(prefix, 'customer-first.css')}">
+  ${estimate ? `<script type="module" src="${asset(prefix, 'project-estimate.mjs')}"></script>` : ''}
   <script src="${asset(prefix, 'app.js')}" defer></script>
   ${lead ? `<script type="module" src="${asset(prefix, 'lead-form.mjs')}"></script>` : ''}
   ${lab ? `<script type="module" src="${asset(prefix, 'labs.js')}"></script>` : ''}
@@ -334,18 +334,23 @@ function contactOptions() {
   </div>`;
 }
 
-function contactSection(product) {
+function contactSection(product, { homepage = false, estimateType = '' } = {}) {
   const { opens, closes, timeZone, replyMinutes } = leadSchedule;
-  return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
+  return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact${homepage ? ' cf-contact-home' : ''}" id="contact" data-block="contact" aria-labelledby="contact-title">
     <div class="wrap section-grid">
-      <h2 id="contact-title">Обсудим вашу задачу</h2>
+
+      <h2 id="contact-title">${homepage ? 'Вы знаете свой бизнес. Мы помогаем сделать его эффективнее с помощью технологий.' : 'Обсудим вашу задачу'}</h2>
       <div class="contact-details">
-        <p class="intro">Расскажите, какой процесс хотите улучшить. Предложим подходящее решение.</p>
-        <div class="contact-panel">
+        <p class="intro">${homepage ? 'Необязательно знать, какой инструмент вам нужен. Расскажите, что хотите изменить, улучшить или автоматизировать. Начнём с малого.' : 'Расскажите, какой процесс хотите улучшить. Вместе определим, с чего начать, и согласуем объём, срок и стоимость.'}</p>
+        ${homepage ? '<a class="btn" href="#contact-options">Обсудить задачу <span aria-hidden="true">↗</span></a>' : ''}
+        ${review && estimateType ? `<p>${estimateLink('../../', estimateType, 'Рассчитать аналогичный проект', product.slug)}</p>` : ''}
+
+        <div class="contact-panel" id="contact-options">
           ${contactOptions()}
           <p class="contact-hours">Ежедневно с ${opens} до ${closes} МСК</p>
           <p class="contact-response" data-contact-status data-opens="${opens}" data-closes="${closes}" data-time-zone="${timeZone}" data-reply-minutes="${replyMinutes}">В рабочее время отвечаем в течение ${replyMinutes} минут.</p>
         </div>
+        ${product ? kworkLink(product.slug) : ''}
       </div>
       ${showLeadForm ? `<div class="lead-area ym-disable-clickmap">${leadForm(product)}</div>` : ''}
     </div>
@@ -360,6 +365,7 @@ function labShell(product, { standalone = false } = {}) {
       <p>Интерфейс загружается.</p>
       <noscript><p>Для интерактивного интерфейса нужен JavaScript. Описание продукта доступно на странице.</p></noscript>
     </div>
+    ${review && !standalone ? `<p class="cf-standalone-actions">${estimateLink('../../', estimateTypes[product.slug], 'Хочу похожее решение', product.slug)}</p>` : ''}
   </div>`;
 }
 
@@ -388,7 +394,7 @@ function productPage(product) {
     { name: product.title, path },
   ];
   const introStyle = { 'manager-desk': ' inner-hero--desk', calculators: ' inner-hero--calculation' }[product.slug] ?? '';
-  const body = `${primaryHeader(home, { current: 'solutions', contact: adaptation, actionLabel: 'Обсудить внедрение' })}
+  const body = `${primaryHeader(home, { current: 'solutions', contact: adaptation, actionLabel: 'Обсудить задачу' })}
 <main id="main">
   <section class="section inner-hero${introStyle}" data-block="product-intro">
     <div class="wrap">
@@ -397,7 +403,8 @@ function productPage(product) {
       <h1>${heading(product.title)}</h1>
       <div class="section-heading">
         <p class="intro">${escapeHTML(product.summary)}</p>
-        <div class="actions"><a class="btn" href="#demo">Попробовать демо</a><a class="text-link" href="${adaptation}">Обсудить внедрение</a></div>
+
+        <div class="actions"><a class="btn" href="${adaptation}">Обсудить задачу</a><a class="text-link" href="#demo">Попробовать демо</a>${review ? estimateLink(home, estimateTypes[product.slug], undefined, product.slug) : ''}</div>
       </div>
       <dl class="product-facts">
         <div><dt>Кому подойдёт</dt><dd>${escapeHTML(product.audience)}</dd></div>
@@ -429,7 +436,7 @@ function productPage(product) {
     </div>
   </section>
 </main>
-${footer(home, home)}`;
+${footer(home, home, { product })}`;
   return page({ title: `${product.title} — ${brand.name}`, description: product.description, path, prefix: home, body,
     lab: product.lab, lead: showLeadForm, tracking: { type: 'service', service: product.slug }, schema: [
     { '@type': 'WebPage', name: product.title, description: product.description, url: siteBase + path, inLanguage: 'ru' },
@@ -441,16 +448,24 @@ const home = (await read('src/home.html'))
   .replace('{{PRIMARY_HEADER}}', primaryHeader())
   .replace('{{FOUNDER_TITLE}}', escapeHTML(founder.name))
   .replace('{{FOUNDER_IMAGE}}', asset('./', 'founder-portrait.webp'))
-  .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
+  .replace('{{NEEDS}}', needsList())
+  .replace('{{SERVICES}}', serviceList(review))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
-  .replace('{{SOLUTIONS}}', productCards())
+
+  .replace('{{DEMOS}}', `<div class="cf-demo-grid">${products.map(product => `<article class="cf-demo-card" data-product-card>
+    <h3>${escapeHTML(product.title)}</h3><p>${escapeHTML(product.summary)}</p>
+    <div class="actions"><a class="text-link" href="products/${product.slug}/#demo">Попробовать демо</a><a class="text-link" href="products/${product.slug}/">О продукте</a></div>
+  </article>`).join('')}</div>`)
   .replace('{{CASE_LISTING}}', caseListing())
   .replace('{{INSIGHTS}}', insights.map(({ title, summary }) => `<article><h3>${heading(title)}</h3><p>${escapeHTML(summary)}</p></article>`).join('\n'))
-  .replace('{{CONTACT_SECTION}}', contactSection());
+
+  .replace('{{ESTIMATE_FAQ}}', review ? estimateLink('', '', 'Калькулятор стоимости') : '')
+  .replace('{{CONTACT_SECTION}}', contactSection(undefined, { homepage: true }));
 
 const homePage = page({
   title: `${brand.name} — ${brand.slogan}`,
-  description: 'Студия цифровых решений для бизнеса. Автоматизация процессов, веб-приложения, управленческие системы, аналитика и бизнес-калькуляторы.',
+
+  description: 'PERKI — независимая студия цифровых решений для бизнеса. Помогаем сократить ручную работу, упростить расчёты и отчётность, автоматизировать процессы или создать сайт.',
   path: '/',
   tracking: { type: 'home' },
   body: home + footer(),
@@ -495,10 +510,11 @@ function casePage(study) {
     { name: 'Кейсы', href: '../', path: casesPath }, { name: study.title, path }];
   const body = primaryHeader(home, { current: 'cases', contact: '#contact' }) + `<main id="main">
   ${caseStory(study, home, breadcrumbs(items))}
+
   ${caseDemo(study, product, home, labShell(product))}
   ${otherCases(study, home)}
-  ${contactSection(product)}
-</main>${footer(home, home)}`;
+  ${contactSection(product, { estimateType: estimateTypes[product.slug] })}
+</main>${footer(home, home, { product })}`;
 
   return page({ title: `${study.title} — кейс ${brand.name}`, description: study.description, path, prefix: home, body,
     caseStyles: true, ogType: 'article', lab: product.lab, lead: showLeadForm,
@@ -537,7 +553,20 @@ const theme = `/* Сгенерировано из src/site.mjs командой 
   --accent: ${brand.palette.accent};
 }
 `;
+
 await write('index.html', homePage);
+if (review) {
+  const title = estimateTitle + ' — ' + brand.name;
+  const path = '/estimate/';
+  const items = [{ name: 'Главная', href: '../', path: '/' }, { name: 'Решения', href: '../#solutions', path: '/#solutions' }, { name: estimateTitle, path }];
+  await mkdir(new URL('estimate/', output), { recursive: true });
+  await write('estimate/index.html', page({
+    title, description: estimateDescription, path, prefix: '../', estimate: true,
+    body: primaryHeader('../', { contact: '#contact' }) + estimateBody(breadcrumbs(items), contactSection()) + footer('../', '../'),
+    schema: [{ '@type': 'WebPage', name: estimateTitle, url: siteBase + path, inLanguage: 'ru' }, breadcrumbSchema(items)],
+    tracking: { type: 'service' },
+  }));
+}
 await write('privacy.html', privacyPage);
 await write('assets/theme.css', theme);
 await write('assets/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${brand.palette.ink}" d="M0 0h64v64H0z"/><text x="12" y="46" fill="${brand.palette.white}" font-family="Arial,sans-serif" font-weight="700" font-size="46">${escapeHTML(brand.wordmark[0])}</text><path fill="${brand.palette.accent}" d="M45 37h10v10H45z"/></svg>\n`);
@@ -550,7 +579,10 @@ async function writeDemo(product, slug = product.slug) {
     title: `Демо: ${product.title} — ${brand.name}`,
     description: product.description,
     path: '/' + directory,
-    body: `<main id="main"><h1 class="skip-link">${escapeHTML(product.title)}</h1>${labShell(product, { standalone: true })}</main>`,
+
+    body: `<main id="main"><h1 class="skip-link">${escapeHTML(product.title)}</h1>${labShell(product, { standalone: true })}
+    <div class="cf-standalone-actions"><a class="text-link" href="../../#contact">Обсудить задачу</a><a class="text-link" href="../../${directory}">О продукте</a>
+    ${review ? estimateLink('../../', estimateTypes[product.slug], 'Хочу похожее решение', product.slug) : ''}</div></main>`,
     prefix: '../../',
     schema: [{ '@type': 'WebPage', name: product.title, url: siteBase + '/' + directory, inLanguage: 'ru' }],
     lab: product.lab,

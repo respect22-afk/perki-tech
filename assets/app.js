@@ -263,7 +263,30 @@ function initResultMotion() {
   });
 }
 
+function initScrollProgress() {
+  const bar = document.querySelector('[data-scroll-progress]');
+  if (!bar) return;
+  let frame = 0;
+  function update() {
+    frame = 0;
+    const root = document.documentElement;
+    const extent = root.scrollHeight - root.clientHeight;
+    bar.hidden = extent <= 0;
+    const value = extent > 0 ? Math.max(0, Math.min(1, window.scrollY / extent)) : 0;
+    bar.style.setProperty('--scroll-progress', value);
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+  update();
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  window.addEventListener('pageshow', schedule);
+  new ResizeObserver(schedule).observe(document.body);
+}
+
 initEdition();
+initScrollProgress();
 initResultMotion();
 initNavigation();
 initCalculator();
