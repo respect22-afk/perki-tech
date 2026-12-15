@@ -74,9 +74,9 @@
 
 .lab-sales .sales-copy { margin-bottom: 18px; color: var(--muted, #454545); }
 .lab-sales .sales-count { display: inline-flex; padding: 6px 9px; border: 1px solid var(--accent, #0047ff); color: var(--accent, #0047ff); }
-.lab-sales .sales-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: start; }
+.lab-sales .sales-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
 .lab-sales .sales-fields--filters { margin-bottom: 20px; }
-.lab-sales .sales-field { display: grid; min-width: 0; gap: 6px; font-size: .875rem; line-height: 1.35; font-weight: 700; }
+.lab-sales .sales-field { gap: 6px; line-height: 1.35; }
 .lab-sales .sales-field input,
 .lab-sales .sales-field select,
 .lab-sales .sales-field textarea {

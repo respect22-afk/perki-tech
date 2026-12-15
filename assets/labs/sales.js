@@ -197,13 +197,13 @@ function validationMessage(fields, values) {
 }
 
 function fieldList(fields, values) {
-  return fields.map(({ name, label, min, max, step }) => `<label class="lab-field sales-field">${label}
+  return fields.map(({ name, label, min, max, step }) => `<label class="lab-field sales-field"><span>${label}</span>
     <input type="number" min="${min}" max="${max}" step="${step}" required value="${escapeHTML(values[name])}" data-sales-number="${name}">
   </label>`).join('');
 }
 
 function filterField(name, label, selected, options) {
-  return `<label class="lab-field sales-field">${label}
+  return `<label class="lab-field sales-field"><span>${label}</span>
     <select data-sales-filter="${name}">${options.map(([value, title]) =>
       `<option value="${escapeHTML(value)}"${selected === value ? ' selected' : ''}>${escapeHTML(title)}</option>`).join('')}</select>
   </label>`;
@@ -348,8 +348,8 @@ function orderMarkup(state, panelId) {
     <h4 id="${panelId}-operational">Операционные расходы · план сервиса</h4>
     <div class="sales-workspace">
       <div class="lab-fields sales-fields">
-        <label class="lab-field sales-field">Плановая дата<input type="date" value="${escapeHTML(state.starts)}" data-sales-order="starts"></label>
-        <label class="lab-field sales-field">Бригада<select data-sales-order="brigade">
+        <label class="lab-field sales-field"><span>Плановая дата</span><input type="date" value="${escapeHTML(state.starts)}" data-sales-order="starts"></label>
+        <label class="lab-field sales-field"><span>Бригада</span><select data-sales-order="brigade">
           ${brigades.map((name) => `<option${name === state.brigade ? ' selected' : ''}>${name}</option>`).join('')}
         </select></label>
         ${fieldList(orderFields, state.order)}

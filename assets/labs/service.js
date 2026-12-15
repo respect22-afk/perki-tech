@@ -260,7 +260,7 @@ function boardView(projects, { year, preview, focusMonth }) {
 }
 
 function textControl(item, name, label, required = false) {
-  return `<label class="lab-field">${label}<input name="${name}" maxlength="${TEXT_FIELDS[name]}" value="${escapeHTML(item[name])}"${required ? ' required' : ''}></label>`;
+  return `<label class="lab-field"><span>${label}</span><input name="${name}" maxlength="${TEXT_FIELDS[name]}" value="${escapeHTML(item[name])}"${required ? ' required' : ''}></label>`;
 }
 
 function editorMarkup(item) {
@@ -272,10 +272,10 @@ function editorMarkup(item) {
       <fieldset><legend>Объект и работы</legend><div class="service-form-grid">
         ${textControl(item, 'company', 'Заказчик', true)}
         ${textControl(item, 'title', 'Название объекта', true)}
-        <label class="lab-field">Город<select name="city" required>${Object.entries(cities).map(([id, entry]) => option(id, entry.label, item.city)).join('')}</select></label>
+        <label class="lab-field"><span>Город</span><select name="city" required>${Object.entries(cities).map(([id, entry]) => option(id, entry.label, item.city)).join('')}</select></label>
         ${textControl(item, 'address', 'Адрес или ориентир')}
         ${textControl(item, 'work', 'Вид работ', true)}
-        <label class="lab-field">Статус<select name="status">${Object.entries(STATUSES).map(([id, label]) => option(id, label, item.status)).join('')}</select></label>
+        <label class="lab-field"><span>Статус</span><select name="status">${Object.entries(STATUSES).map(([id, label]) => option(id, label, item.status)).join('')}</select></label>
       </div></fieldset>
       <fieldset><legend>Ответственные и бригада</legend><div class="service-form-grid">
         ${textControl(item, 'sales', 'Менеджер продаж')}
@@ -284,10 +284,10 @@ function editorMarkup(item) {
         ${textControl(item, 'crew', 'Бригада или исполнители')}
       </div></fieldset>
       <fieldset><legend>Даты и расходы</legend><div class="service-form-grid">
-        <label class="lab-field">Начало работ<input name="start" type="date" min="2000-01-01" max="2099-12-31" required value="${item.start}"></label>
-        <label class="lab-field">Окончание работ<input name="end" type="date" min="2000-01-01" max="2099-12-31" required value="${item.end}"></label>
-        <label class="lab-field">Сумма договора, ₽<input name="amount" type="number" min="0" max="1000000000" step="1" required value="${item.amount ?? 0}"></label>
-        <label class="lab-field">Плановые прямые расходы, ₽<input name="cost" type="number" min="0" max="1000000000" step="1" required value="${item.cost ?? 0}"></label>
+        <label class="lab-field"><span>Начало работ</span><input name="start" type="date" min="2000-01-01" max="2099-12-31" required value="${item.start}"></label>
+        <label class="lab-field"><span>Окончание работ</span><input name="end" type="date" min="2000-01-01" max="2099-12-31" required value="${item.end}"></label>
+        <label class="lab-field"><span>Сумма договора, ₽</span><input name="amount" type="number" min="0" max="1000000000" step="1" required value="${item.amount ?? 0}"></label>
+        <label class="lab-field"><span>Плановые прямые расходы, ₽</span><input name="cost" type="number" min="0" max="1000000000" step="1" required value="${item.cost ?? 0}"></label>
       </div></fieldset>
     </div>
     <div class="service-dialog__foot">
@@ -305,8 +305,8 @@ function moveMarkup(item, year) {
       <p><strong>${escapeHTML(item.title)}</strong></p>
       <p class="lab-note">Длительность работ сохранится. Если в выбранном месяце нет нужного числа, работы начнутся в его последний день.</p>
       <div class="service-form-grid">
-        <label class="lab-field">Месяц начала <select name="month">${MONTHS.map((month, index) => option(index, month, start.getUTCMonth())).join('')}</select></label>
-        <label class="lab-field">Год <input name="year" type="number" value="${year}" min="2000" max="2099" required></label>
+        <label class="lab-field"><span>Месяц начала</span><select name="month">${MONTHS.map((month, index) => option(index, month, start.getUTCMonth())).join('')}</select></label>
+        <label class="lab-field"><span>Год</span><input name="year" type="number" value="${year}" min="2000" max="2099" required></label>
       </div>
     </div>
     <div class="service-dialog__foot">
@@ -380,11 +380,11 @@ export function mount(root, { preview = false, variant } = {}) {
         </div>
       </div>
       ${preview ? '' : `<div class="lab-fields service-filters">
-        <label class="lab-field">Поиск по объектам<input type="search" data-service-field="search" placeholder="Компания, город или ответственный"></label>
-        <label class="lab-field service-month-filter">Месяц на карте<select data-service-field="month">
+        <label class="lab-field"><span>Поиск по объектам</span><input type="search" data-service-field="search" placeholder="Компания, город или ответственный"></label>
+        <label class="lab-field service-month-filter"><span>Месяц на карте</span><select data-service-field="month">
           ${option('', 'Все месяцы', '')}${MONTHS.map((month, index) => option(index, month, '')).join('')}
         </select></label>
-        <label class="lab-field">Статус<select data-service-field="status">
+        <label class="lab-field"><span>Статус</span><select data-service-field="status">
           ${option('', 'Все статусы', '')}${Object.entries(STATUSES).map(([id, label]) => option(id, label, '')).join('')}
         </select></label>
       </div>`}
