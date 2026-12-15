@@ -37,7 +37,7 @@ const messengerChannels = [
 ].filter(({ url }) => url);
 const founder = {
   '@type': 'Person', '@id': siteBase + '/#founder',
-  name: process.env.PERKI_FOUNDER_NAME?.trim() || undefined,
+  name: 'Рамиль',
   jobTitle: 'Основатель PERKI', knowsAbout: ['Управление продажами', 'Логистика', 'B2B', 'B2C'],
   worksFor: { '@id': siteBase + '/#studio' },
 };
@@ -422,7 +422,7 @@ ${footer(home, home)}`;
 
 const home = (await read('src/home.html'))
   .replace('{{PRIMARY_HEADER}}', primaryHeader())
-  .replace('{{FOUNDER_TITLE}}', () => escapeHTML(founder.name || 'От управления продажами к разработке'))
+  .replace('{{FOUNDER_TITLE}}', escapeHTML(founder.name))
   .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
   .replace('{{SOLUTIONS}}', productCards())

@@ -135,6 +135,9 @@ for (const { address, overrideSiteURL } of builds) {
     const website = graph('').find(node => node['@type'] === 'WebSite');
     assert.equal(website.name, 'PERKI');
     assert.equal(website.publisher['@id'], address + '#studio');
+    const founder = graph('').find(node => node['@type'] === 'Person');
+    assert.equal(founder.name, 'Рамиль');
+    assert.equal(graph('').find(node => node['@type'] === 'Organization').founder['@id'], founder['@id']);
     for (const size of [16, 32, 48, 96, 180, 192, 512]) {
       const file = size === 180 ? 'apple-touch-icon' : `favicon-${size}`;
       const png = await readFile(join(output, 'assets', file + '.png'));
