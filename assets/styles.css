@@ -124,6 +124,7 @@ button, select { cursor: pointer; }
 .wordmark:active { background-color: color-mix(in srgb, var(--accent) 10%, var(--white)); }
 .primary-nav { display: flex; gap: clamp(2px, .7vw, 10px); }
 .primary-nav a {
+  touch-action: manipulation;
   display: grid;
   place-items: center;
   min-width: 0;
@@ -189,6 +190,15 @@ button, select { cursor: pointer; }
   border-top: 1px solid var(--line);
   padding-top: clamp(24px, 3vw, 46px);
   margin-top: clamp(32px, 4vw, 64px);
+}
+.founder__profile { display: grid; justify-items: start; gap: 12px; }
+.founder__profile .kicker { margin-bottom: 0; }
+.founder__portrait {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+  margin-top: 6px;
+  border: 1px solid var(--line);
 }
 .founder h3 { font-size: clamp(1.7rem, 3.25vw, 3rem); line-height: 1.03; }
 .founder__story { display: grid; justify-items: start; gap: 16px; max-width: 62ch; }

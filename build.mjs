@@ -37,7 +37,7 @@ const messengerChannels = [
 ].filter(({ url }) => url);
 const founder = {
   '@type': 'Person', '@id': siteBase + '/#founder',
-  name: 'Рамиль',
+  name: 'Рамиль', image: siteBase + '/assets/founder-portrait.webp',
   jobTitle: 'Основатель PERKI', knowsAbout: ['Управление продажами', 'Логистика', 'B2B', 'B2C'],
   worksFor: { '@id': siteBase + '/#studio' },
 };
@@ -83,7 +83,7 @@ const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file
 const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
 const pageAssets = [
   'edition.css', 'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
-  'case-studies.css', 'lead-form.mjs', 'lead-shared.mjs',
+  'case-studies.css', 'founder-portrait.webp', 'lead-form.mjs', 'lead-shared.mjs',
   ...(analytics.enabled ? ['analytics.mjs', 'analytics.css'] : []),
   ...labSheets.map(file => 'labs/' + file),
 ];
@@ -440,6 +440,7 @@ ${footer(home, home)}`;
 const home = (await read('src/home.html'))
   .replace('{{PRIMARY_HEADER}}', primaryHeader())
   .replace('{{FOUNDER_TITLE}}', escapeHTML(founder.name))
+  .replace('{{FOUNDER_IMAGE}}', asset('./', 'founder-portrait.webp'))
   .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
   .replace('{{SOLUTIONS}}', productCards())

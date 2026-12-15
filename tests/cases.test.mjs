@@ -67,3 +67,11 @@ test('Кейсы: визуализации графика и KPI отмечен�
   assert.match(service, /<img[^>]+land\.svg"[^>]+alt="Карта России с условными точками[^"]+"/);
   assert.match(motivation, /Два режима · тестовые данные/);
 });
+
+test('CRM-кейс и карточки не раскрывают объём клиентской базы', async () => {
+  for (const route of ['index.html', 'cases/index.html', 'cases/crm-reactivation/index.html']) {
+    assert.doesNotMatch(await read(route), /(?:2[ \u00a0\u202f]?000|1[ \u00a0\u202f]?800) (?:накопленных |карточек|сделок)/iu, route);
+  }
+  const { situation } = caseStudies.find(study => study.slug === 'crm-reactivation');
+  assert.match(situation, /распределением ответственности, контролем сроков и планированием следующих контактов/);
+});

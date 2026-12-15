@@ -9,6 +9,24 @@ function initNavigation() {
   }
 
   measureHeader();
+
+  // An initial fragment can be positioned before the sticky header has its final height.
+  const initialHash = location.hash;
+  if (initialHash) {
+    window.addEventListener('load', () => requestAnimationFrame(() => {
+      if (location.hash !== initialHash) return;
+      let id;
+      try { id = decodeURIComponent(initialHash.slice(1)); } catch { return; }
+      const target = document.getElementById(id);
+      if (!target || header.contains(target)) return;
+      measureHeader();
+      const top = target.getBoundingClientRect().top;
+      const bottom = header.getBoundingClientRect().bottom;
+      if (top >= -1 && top < bottom) {
+        window.scrollBy({ top: top - Math.ceil(bottom) - 8, behavior: 'instant' });
+      }
+    }), { once: true });
+  }
   new ResizeObserver(measureHeader).observe(header);
   header.addEventListener('focusin', measureHeader);
   header.addEventListener('focusout', () => requestAnimationFrame(measureHeader));

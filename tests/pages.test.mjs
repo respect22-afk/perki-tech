@@ -140,6 +140,9 @@ for (const { address, overrideSiteURL } of builds) {
     assert.equal(website.publisher['@id'], address + '#studio');
     const founder = graph('').find(node => node['@type'] === 'Person');
     assert.equal(founder.name, 'Рамиль');
+    assert.equal(founder.image, address + 'assets/founder-portrait.webp');
+    assert.match(pages.get(''), /<img class="founder__portrait" src="\.\/assets\/founder-portrait\.webp\?v=[a-f0-9]+"[^>]+alt="Рамиль, основатель PERKI"/);
+    await access(join(output, 'assets', 'founder-portrait.webp'));
     assert.equal(graph('').find(node => node['@type'] === 'Organization').founder['@id'], founder['@id']);
     for (const size of [16, 32, 48, 96, 180, 192, 512]) {
       const file = size === 180 ? 'apple-touch-icon' : `favicon-${size}`;
