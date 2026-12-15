@@ -176,6 +176,14 @@ button, select { cursor: pointer; }
 .demo-wordmark { font: 700 1.25rem/1 var(--sans); letter-spacing: -.085em; }
 
 .service-list article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px 22px; padding: 16px 0; border-top: 1px solid var(--line); }
+.founder {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(24px, 3vw, 46px);
+  margin-top: clamp(32px, 4vw, 64px);
+}
+.founder h3 { font-size: clamp(1.7rem, 3.25vw, 3rem); line-height: 1.03; }
+.founder__story { display: grid; justify-items: start; gap: 16px; max-width: 62ch; }
+.founder__story .intro { color: var(--ink); font-weight: 700; }
 .hosting {
   margin-top: clamp(24px, 3vw, 42px);
   border-top: 3px solid var(--accent);

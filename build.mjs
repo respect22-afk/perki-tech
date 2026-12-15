@@ -35,6 +35,12 @@ const messengerChannels = [
   { channel: 'max', name: 'MAX', url: contacts.max, icon: true },
   { channel: 'whatsapp', name: 'WhatsApp Business', url: contacts.whatsapp },
 ].filter(({ url }) => url);
+const founder = {
+  '@type': 'Person', '@id': siteBase + '/#founder',
+  name: process.env.PERKI_FOUNDER_NAME?.trim() || undefined,
+  jobTitle: 'Основатель PERKI', knowsAbout: ['Управление продажами', 'Логистика', 'B2B', 'B2C'],
+  worksFor: { '@id': siteBase + '/#studio' },
+};
 const studio = {
   '@type': 'Organization', '@id': siteBase + '/#studio', name: brand.name, slogan: brand.slogan,
   description: 'Студия цифровых решений для бизнеса', areaServed: 'RU', url: siteBase + '/',
@@ -210,7 +216,7 @@ function primaryHeader(prefix = '', {
 function page({ title, description, path, body, prefix = '', schema, lab, embed = false, showcase = false, lead = false, caseStyles = false, ogType = 'website', tracking }) {
   const canonical = escapeHTML(siteBase + path);
   const shareImage = escapeHTML(siteBase + '/assets/perki-share.png');
-  const graph = embed ? schema : [...schema, studio];
+  const graph = embed ? schema : [...schema, path === '/' ? { ...studio, founder: { '@id': founder['@id'] } } : studio];
   const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2).replaceAll('<', '\\u003c');
   return `<!doctype html>
 <html lang="ru">
@@ -416,6 +422,7 @@ ${footer(home, home)}`;
 
 const home = (await read('src/home.html'))
   .replace('{{PRIMARY_HEADER}}', primaryHeader())
+  .replace('{{FOUNDER_TITLE}}', () => escapeHTML(founder.name || 'От управления продажами к разработке'))
   .replace('{{SLOGAN}}', escapeHTML(brand.slogan).replace(/^(\S+) (.+) (\S+)$/, '$1<br> $2 <span>$3</span>'))
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
   .replace('{{SOLUTIONS}}', productCards())
@@ -433,6 +440,7 @@ const homePage = page({
   lead: showLeadForm,
   caseStyles: true,
   schema: [
+    founder,
     { '@type': 'WebSite', name: brand.name, url: siteBase + '/', inLanguage: 'ru', publisher: { '@id': siteBase + '/#studio' } },
     { '@type': 'ItemList', name: 'Цифровые решения', itemListElement: products.map(({ slug, title }, index) => ({ '@type': 'ListItem', position: index + 1, name: title, url: `${siteBase}/products/${slug}/` })) },
   ],
