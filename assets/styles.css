@@ -265,6 +265,28 @@ button, select { cursor: pointer; }
   .contact-options .contact-copy-status { contain: inline-size; }
 }
 .inner-hero .contact-address { margin-top: 12px; }
+.mail-shortcut { position: relative; }
+.mail-notice {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: -80px;
+  max-width: min(250px, 85vw);
+  width: max-content;
+  background: var(--ink);
+  color: var(--white);
+  font-size: .9375rem;
+}
+.mail-notice:has([data-copy-status]:not(:empty), [data-email-address]:not([hidden])) { padding: 10px 14px; }
+.mail-notice [data-email-address] { display: block; font-weight: 700; user-select: all; }
+.lead-area { grid-column: 2; }
+@media (max-width: 800px) {
+  .lead-area { grid-column: 1; }
+  #contact .section-grid { row-gap: 16px; }
+}
+@media (max-width: 480px) {
+  .topbar__cta { display: none; }
+}
 .contact-hours { font-weight: 700; }
 .contact-response { color: var(--muted); }
 .section--dark .contact-response { color: var(--light-muted); }

@@ -108,11 +108,14 @@ for (const { address, overrideSiteURL } of builds) {
         assert.match(header, /title="MAX"/, path);
         const footer = html.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1];
         assert.ok(footer, path);
-        assert.ok(footer.includes(`data-email-address>${contacts.email}<`), path);
-        assert.match(footer, /data-copy-email/, path);
-        assert.deepEqual(contactLinksIn(footer), messengerLinks, path);
+        assert.match(header, /data-copy-email/, path);
+        assert.match(header, /data-copy-status role="status"/, path);
         const contact = html.match(/<section[^>]* id="contact"[^>]*>([\s\S]+?)<\/section>/)?.[1];
-        if (contact) assert.deepEqual(contactLinksIn(contact), messengerLinks, path);
+        const panel = contact || footer;
+        assert.ok(panel.includes(`data-email-address>${contacts.email}<`), path);
+        assert.match(panel, /data-copy-email/, path);
+        assert.deepEqual(contactLinksIn(panel), messengerLinks, path);
+        if (contact) assert.doesNotMatch(footer, /data-copy-email|data-contact-channel/, path);
       }
       if (embeds.has(path)) assert.deepEqual(contactLinksIn(html), shortcutLinks, path);
       for (const [link] of html.matchAll(/<a [^>]+data-contact-channel="[^"]+"[^>]+>/g)) {

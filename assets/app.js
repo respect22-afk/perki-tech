@@ -113,8 +113,25 @@ function initEmailCopy() {
     const address = contact.querySelector('[data-email-address]');
     const button = contact.querySelector('[data-copy-email]');
     const status = contact.querySelector('[data-copy-status]');
+    const shortcut = contact.classList.contains('mail-shortcut');
+    let timer;
+    function dismiss() {
+      clearTimeout(timer);
+      status.textContent = '';
+      if (shortcut) address.hidden = true;
+    }
+    if (shortcut) {
+      contact.addEventListener('keydown', event => {
+        if (event.key === 'Escape') dismiss();
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!contact.contains(event.target)) dismiss();
+      });
+    }
     function copied() {
-      status.textContent = 'Адрес скопирован.';
+      dismiss();
+      status.textContent = 'Почта скопирована';
+      timer = setTimeout(dismiss, 3000);
       button.dispatchEvent(new Event('perki:email-copied', { bubbles: true }));
     }
     button.hidden = false;
@@ -127,6 +144,8 @@ function initEmailCopy() {
         // Clipboard API can be unavailable on HTTP or blocked by the browser.
       }
 
+      dismiss();
+      address.hidden = false;
       const selection = window.getSelection();
       const range = document.createRange();
       range.selectNodeContents(address);
@@ -141,7 +160,7 @@ function initEmailCopy() {
       } catch {
         // The address stays selected for manual copying.
       }
-      status.textContent = 'Адрес выделен. Скопируйте его с клавиатуры или через меню.';
+      status.textContent = 'Скопируйте выделенный адрес вручную';
     });
   }
 }

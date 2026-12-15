@@ -104,7 +104,7 @@ function wordmark(home) {
   return `<a class="wordmark" href="${home}" aria-label="${escapeHTML(brand.name)} — главная">${escapeHTML(brand.wordmark)}<span aria-hidden="true">.</span></a>`;
 }
 
-function footer(home = './', prefix = '') {
+function footer(home = './', prefix = '', { contactsInFooter = false } = {}) {
   return `<footer class="footer" data-block="footer">
   <div class="wrap footer__grid">
     ${wordmark(home)}
@@ -116,9 +116,9 @@ function footer(home = './', prefix = '') {
       <a href="${home}#insights">Бизнес и технологии</a>
       <a href="${prefix}privacy.html">Конфиденциальность</a>${analytics.enabled ? '\n      ' + analyticsSettings : ''}
     </nav>
-    <div class="footer__contacts" role="group" aria-label="Контакты PERKI">
+    ${contactsInFooter ? `<div class="footer__contacts" role="group" aria-label="Контакты PERKI">
       ${contactOptions()}
-    </div>
+    </div>` : ''}
     <small>© <span id="year">${new Date().getFullYear()}</span> ${escapeHTML(brand.name)}. Информация на сайте не является публичной офертой.</small>
   </div>
 </footer>`;
@@ -282,10 +282,25 @@ function emailContact() {
   </div>`;
 }
 
+function emailShortcut() {
+  return `<div class="mail-shortcut ym-disable-clickmap" data-email-copy>
+    <button class="contact-link contact-link--icon-only" type="button" data-copy-email hidden
+      aria-label="Скопировать почту PERKI" title="Скопировать почту PERKI">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M2 4.5h20v15H2zM2 5l10 8L22 5"/>
+      </svg>
+    </button>
+    <div class="mail-notice">
+      <span data-copy-status role="status"></span>
+      <span data-email-address hidden>${escapeHTML(contacts.email)}</span>
+    </div>
+  </div>`;
+}
+
 function messengerLinks({ compact = false } = {}) {
   const channels = compact ? messengerChannels.filter(({ icon }) => icon) : messengerChannels;
   if (!channels.length) return '';
-  return `<div class="contact-links${compact ? ' contact-links--compact' : ''} ym-disable-clickmap" role="group" aria-label="Мессенджеры">${channels.map(({ channel, name, url, href = url, icon }) =>
+  return `<div class="contact-links${compact ? ' contact-links--compact' : ''} ym-disable-clickmap" role="group" aria-label="Связь с PERKI">${compact ? emailShortcut() : ''}${channels.map(({ channel, name, url, href = url, icon }) =>
     `<a class="contact-link${compact ? ' contact-link--icon-only' : ''} ym-disable-tracklink" data-contact-channel="${channel}" href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (откроется в новой вкладке)"${compact ? ` title="${escapeHTML(name)}"` : ''}>${icon ? '<span class="contact-link__icon" aria-hidden="true"></span>' : ''}${compact ? '' : escapeHTML(name)}</a>`).join('')}</div>`;
 }
 
@@ -300,8 +315,8 @@ function contactSection(product) {
   const { opens, closes, timeZone, replyMinutes } = leadSchedule;
   return `<section class="section ${product ? 'section--line' : 'section--dark'} section--compact" id="contact" data-block="contact" aria-labelledby="contact-title">
     <div class="wrap section-grid">
-      <div>
-        <h2 id="contact-title">Обсудим вашу задачу</h2>
+      <h2 id="contact-title">Обсудим вашу задачу</h2>
+      <div class="contact-details">
         <p class="intro">Расскажите, какой процесс хотите улучшить. Предложим подходящее решение.</p>
         <div class="contact-panel">
           ${contactOptions()}
@@ -434,7 +449,7 @@ const casesPage = page({
   caseStyles: true,
   body: primaryHeader('../', { current: 'cases', currentType: 'page' }) +
     `<main id="main">${caseListing('../', { catalog: true, crumbs: breadcrumbs(catalogItems) })}</main>` +
-    footer('../', '../'),
+    footer('../', '../', { contactsInFooter: true }),
   schema: [
     { '@type': 'CollectionPage', name: 'Кейсы PERKI', description: caseCatalog.description, url: siteBase + casesPath, inLanguage: 'ru',
       mainEntity: { '@id': siteBase + casesPath + '#list' } },
@@ -485,7 +500,7 @@ const privacyPage = page({
     .replace('{{PRIVACY_TEXT}}', () => showLeadForm
       ? `<p class="intro"><a class="text-link ym-disable-tracklink" href="${escapeHTML(leadConfig.policy)}">Открыть политику обработки персональных данных</a></p>`
       : `<p class="intro">Вопросы об обработке данных можно отправить по электронной почте.</p>${emailContact()}`)
-    .replace('{{ANALYTICS_PRIVACY}}', () => analyticsPrivacy(analytics)) + footer(),
+    .replace('{{ANALYTICS_PRIVACY}}', () => analyticsPrivacy(analytics)) + footer('./', '', { contactsInFooter: true }),
   schema: [{ '@type': 'WebPage', name: privacyTitle, url: siteBase + privacyPath, inLanguage: 'ru' }, breadcrumbSchema(privacyItems)],
 });
 
