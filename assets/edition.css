@@ -140,3 +140,32 @@
 [data-edition] :is(.section--blue, .product-showcase--blue, .lab-kpi-receipt, .sales-results) {
   color: var(--on-accent);
 }
+
+/* The outgoing snapshot stays still while the new edition expands. */
+.edition-wave::view-transition { pointer-events: none; }
+.edition-wave::view-transition-group(root) { animation: none; }
+.edition-wave::view-transition-old(root),
+.edition-wave::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.edition-wave * { transition: none !important; }
+@keyframes perki-wave {
+  from { clip-path: circle(0 at var(--wave-origin)); }
+  to { clip-path: circle(var(--wave-radius) at var(--wave-origin)); }
+}
+@keyframes perki-reveal {
+  from { opacity: .85; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edition-wave::view-transition-new(root) {
+    animation: perki-wave 650ms cubic-bezier(.45, 0, .2, 1) both;
+  }
+  details[open] > :is(p, .lab-shell, .feature-list) { animation: perki-reveal 175ms ease-out; }
+  @supports not selector(::view-transition-new(root)) {
+    html, .section, .topbar, .lab-shell, .product-showcase {
+      transition: background-color var(--interaction-time), color var(--interaction-time);
+    }
+  }
+}

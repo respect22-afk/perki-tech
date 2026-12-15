@@ -177,11 +177,47 @@ function initEdition() {
     button.setAttribute('aria-label', label);
     button.title = label;
   }
-  apply(root.dataset.edition === 'copper');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let transition;
+  let desired = root.dataset.edition === 'copper';
+
+  function change(copper, animate = false) {
+    desired = copper;
+    const busy = Boolean(transition);
+    transition?.skipTransition();
+    if (busy || !animate || reduce.matches || !document.startViewTransition) {
+      apply(copper);
+      return;
+    }
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+    root.style.setProperty('--wave-origin', x + 'px ' + y + 'px');
+    root.style.setProperty('--wave-radius', radius + 'px');
+    root.classList.add('edition-wave');
+    function clear() {
+      root.classList.remove('edition-wave');
+      root.style.removeProperty('--wave-origin');
+      root.style.removeProperty('--wave-radius');
+      transition = undefined;
+    }
+    try {
+      // A repeated click may arrive before the first snapshot is available.
+      transition = document.startViewTransition(() => apply(desired));
+      transition.ready.catch(() => apply(desired));
+      transition.finished.then(clear, clear);
+    } catch {
+      clear();
+      apply(desired);
+    }
+  }
+
+  apply(desired);
   button.hidden = false;
   button.addEventListener('click', () => {
-    const copper = root.dataset.edition !== 'copper';
-    apply(copper);
+    const copper = !desired;
+    change(copper, true);
     try {
       localStorage.setItem(key, copper ? 'copper' : 'light');
     } catch {
@@ -189,16 +225,28 @@ function initEdition() {
     }
   });
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) apply(event.newValue === 'copper');
+    if (event.key === key || event.key === null) change(event.newValue === 'copper');
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted) {
-      try { apply(localStorage.getItem(key) === 'copper'); } catch { /* Storage is optional. */ }
+      try { change(localStorage.getItem(key) === 'copper'); } catch { /* Storage is optional. */ }
     }
   });
 }
 
+function initResultMotion() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('input', event => {
+    if (reduce.matches) return;
+    const area = event.target.closest('[data-calculator], .lab-kpi-content, .lab-sales');
+    const result = area?.querySelector('#hours, .lab-kpi-receipt, .lab-kpi-compare, .sales-total');
+    if (!result?.animate) return;
+    result.animate([{ opacity: .9 }, { opacity: 1 }], { duration: 175, easing: 'ease-out' });
+  });
+}
+
 initEdition();
+initResultMotion();
 initNavigation();
 initCalculator();
 initContactStatus();
