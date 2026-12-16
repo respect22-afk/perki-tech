@@ -23,18 +23,6 @@ const messengerChannels = [
 ].filter(([, , url]) => url);
 const messengerUrls = messengerChannels.map(([, , url]) => url);
 const contactDraft = 'Здравствуйте! Хочу обсудить задачу для моего бизнеса. Интересуют услуги PERKI.';
-const messengerLinks = messengerChannels.map(([channel, , url]) => [
-  channel, url, channel === 'telegram' ? contactDraft : null,
-]);
-const shortcutLinks = messengerLinks.filter(([channel]) => channel === 'telegram' || channel === 'max');
-const contactLinksIn = html => [...html.matchAll(/data-contact-channel="([^"]+)" href="([^"]+)" target="_blank" rel="noopener noreferrer"/g)]
-  .map(([, channel, href]) => {
-    const url = new URL(href.replaceAll('&amp;', '&'));
-    const text = url.searchParams.get('text');
-    if (channel === 'telegram') url.searchParams.delete('text');
-    return [channel, url.href, text];
-  });
-
 const builds = [
   { address: 'https://perki.tech/' },
   { address: 'https://owner.github.io/perki/', overrideSiteURL: true },
@@ -96,29 +84,17 @@ for (const { address, overrideSiteURL } of builds) {
             messengerChannels.map(([, name, url]) => ['ContactPoint', name, url]), path);
         }
       }
-      assert.ok(html.indexOf("localStorage.getItem('perki.edition')") > 0, path);
-      assert.ok(html.indexOf("localStorage.getItem('perki.edition')") < html.indexOf('<link rel="stylesheet"'), path);
-      assert.equal([...html.matchAll(/data-edition-switch/g)].length, 1, path);
-       {
-        const header = html.match(/<header class="topbar"[^>]*>([\s\S]+?)<\/header>/)?.[1];
-        assert.ok(header, path);
-        assert.deepEqual(contactLinksIn(header), shortcutLinks, path);
-        assert.ok(header.indexOf('topbar__cta') < header.indexOf('data-contact-channel'), path);
-        assert.match(header, /title="Telegram"/, path);
-        assert.match(header, /title="MAX"/, path);
-        const footer = html.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1];
-        assert.ok(footer, path);
-        assert.match(header, /data-copy-email/, path);
-        assert.match(header, /data-copy-status role="status"/, path);
-        const contact = html.match(/<section[^>]* id="contact"[^>]*>([\s\S]+?)<\/section>/)?.[1];
-        const panel = contact || footer;
-        assert.ok(panel.includes(`data-email-address>${contacts.email}<`), path);
-        assert.match(panel, /data-copy-email/, path);
-        assert.deepEqual(contactLinksIn(panel), messengerLinks, path);
-        if (contact) assert.doesNotMatch(footer, /data-copy-email|data-contact-channel/, path);
-      }
-      for (const [link] of html.matchAll(/<a [^>]+data-contact-channel="[^"]+"[^>]+>/g)) {
-        assert.match(link, /ym-disable-tracklink/, path);
+      assert.doesNotMatch(html,/perki\.edition|data-edition-switch|data-lab|#demo|PERKI_.*?reference.*?html/);
+      for(const block of ['header','footer']){
+        const start=html.indexOf('<'+block);
+        const area=html.slice(start,html.indexOf('</'+block+'>',start));
+        assert.ok(area.includes(contacts.max),path);
+        assert.ok(area.includes('copy-email'),path);
+        const link=area.match(/href="(https:\/\/t\.me\/[^"]+)"/)[1];
+        const url=new URL(link);
+        assert.equal(url.searchParams.get('text'),contactDraft);
+        url.search='';assert.equal(url.href,contacts.telegram);
+        assert.ok(area.indexOf(contacts.max)<area.indexOf(link));
       }
       for (const [, ref] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
         const target = new URL(ref, address + path);
@@ -137,7 +113,8 @@ for (const { address, overrideSiteURL } of builds) {
     const founder = graph('').find(node => node['@type'] === 'Person');
     assert.equal(founder.name, 'Рамиль');
     assert.equal(founder.image, address + 'assets/founder-portrait.webp');
-    assert.match(pages.get(''), /<img class="founder__portrait" src="\.\/assets\/founder-portrait\.webp\?v=[a-f0-9]+"[^>]+alt="Рамиль, основатель PERKI"/);
+    assert.ok(pages.get('').includes('assets/founder-portrait.webp?v='));
+    assert.ok(pages.get('').includes('alt="Рамиль, основатель PERKI"'));
     await access(join(output, 'assets', 'founder-portrait.webp'));
     assert.equal(graph('').find(node => node['@type'] === 'Organization').founder['@id'], founder['@id']);
     for (const size of [16, 32, 48, 96, 180, 192, 512]) {
@@ -217,6 +194,6 @@ test('Публикация через Pages блокируется при фла
   await assert.rejects(access(join(cwd, 'dist')), { code: 'ENOENT' });
   await publish({});
   const page = await readFile(join(cwd, 'dist', 'estimate', 'index.html'), 'utf8');
-  assert.match(page, /project-estimate\.mjs/);
+  assert.match(page, /estimate-ui\.mjs/);
   assert.doesNotMatch(page, /noindex|lead-form\.mjs|analytics\.mjs/);
 });

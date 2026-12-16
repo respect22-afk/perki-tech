@@ -1,89 +1,215 @@
-function initNavigation() {
-  const navigation = document.getElementById('primary-nav');
-  if (!navigation) return;
-  const header = navigation.closest('.topbar');
-
-  function measureHeader() {
-    const height = header.getBoundingClientRect().height + parseFloat(getComputedStyle(header).top);
-    document.documentElement.style.setProperty('--topbar-scroll-padding', Math.ceil(height) + 'px');
+const nav = document.getElementById('nav'),
+  toggle = document.querySelector('.menu-toggle');
+const selected = !document.body.classList.contains('home-page');
+const sticky = document.querySelector('.bar');
+const mobile = matchMedia('(max-width:760px)');
+const terms = document.querySelector('.terms-column');
+if (terms) {
+  const heading = terms.querySelector('h2'),
+    list = terms.querySelector('dl');
+  const button = document.createElement('button');
+  button.textContent = heading.textContent;
+  list.id = 'terms-list';
+  button.setAttribute('aria-controls', list.id);
+  heading.replaceChildren(button);
+  let open = false;
+  function sync() {
+    list.hidden = mobile.matches && !open;
+    button.disabled = !mobile.matches;
+    button.setAttribute('aria-expanded', String(!list.hidden));
   }
-
-  measureHeader();
-
-  // An initial fragment can be positioned before the sticky header has its final height.
-  const initialHash = location.hash;
-  if (initialHash) {
-    window.addEventListener('load', () => requestAnimationFrame(() => {
-      if (location.hash !== initialHash) return;
-      let id;
-      try { id = decodeURIComponent(initialHash.slice(1)); } catch { return; }
-      const target = document.getElementById(id);
-      if (!target || header.contains(target)) return;
-      measureHeader();
-      const top = target.getBoundingClientRect().top;
-      const bottom = header.getBoundingClientRect().bottom;
-      if (top >= -1 && top < bottom) {
-        window.scrollBy({ top: top - Math.ceil(bottom) - 8, behavior: 'instant' });
-      }
-    }), { once: true });
+  button.onclick = () => {
+    open = !open;
+    sync();
+  };
+  mobile.addEventListener('change', sync);
+  sync();
+}
+function closeMenu() {
+  nav.classList.remove('open');
+  toggle.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) {
+    closeMenu();
+    toggle.focus();
   }
-  new ResizeObserver(measureHeader).observe(header);
-  header.addEventListener('focusin', measureHeader);
-  header.addEventListener('focusout', () => requestAnimationFrame(measureHeader));
-
-  const pagePath = (path) => path.replace(/\/index\.html$/, '/');
-  const anchors = new Map();
-  for (const link of navigation.querySelectorAll('a[href]')) {
-    if (link.hash && pagePath(link.pathname) === pagePath(location.pathname)) {
-      anchors.set(link.hash.slice(1), link);
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.menu-toggle,#nav')) closeMenu();
+});
+document.addEventListener('focusin', (e) => {
+  if (!e.target.closest('.menu-toggle,#nav,.bar .quick-contacts')) closeMenu();
+});
+if (selected) {
+  const anchor = document.querySelector('.estimate-page')
+    ? 'cost'
+    : location.pathname.includes('/products/')
+      ? 'solutions'
+      : null;
+  const active = anchor && nav.querySelector('a[href$="#' + anchor + '"]');
+  if (active) {
+    active.classList.add('active');
+    active.setAttribute('aria-current', 'location');
+  }
+}
+toggle.addEventListener('click', () => {
+  const open = nav.classList.toggle('open');
+  toggle.setAttribute('aria-expanded', String(open));
+});
+const navLinks = [...nav.querySelectorAll('a')];
+navLinks.forEach((a) =>
+  a.addEventListener('click', () => {
+    nav.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+  }),
+);
+const sections = selected ? [] : navLinks.map((a) => document.querySelector(a.getAttribute('href')));
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let pending = false;
+function highlight() {
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  document.querySelector('.scroll-fill').style.transform =
+    'scaleX(' + (maxScroll > 0 ? Math.max(0, Math.min(1, scrollY / maxScroll)) : 0) + ')';
+  if (!selected) {
+    const y = window.scrollY + sticky.offsetHeight + 55;
+    let i = -1;
+    sections.forEach((s, j) => {
+      if (s && s.getBoundingClientRect().top + window.scrollY <= y) i = j;
+    });
+    if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 4) i = sections.length - 1;
+    navLinks.forEach((a, j) => {
+      a.classList.toggle('active', i === j);
+      if (i === j) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  document.querySelectorAll('body:not(.estimate-page) .ribbon').forEach((r) => {
+    const rect = r.parentElement.getBoundingClientRect();
+    const offset = innerHeight / 2 - rect.top - rect.height / 2;
+    const d =
+      motion.matches || !matchMedia('(hover:hover) and (pointer:fine)').matches
+        ? 0
+        : Math.max(-34, Math.min(34, offset * 0.075));
+    const x =
+      motion.matches || !matchMedia('(hover:hover) and (pointer:fine)').matches
+        ? 0
+        : Math.max(-46, Math.min(46, offset * 0.095)) *
+          (r.parentElement.classList.contains('rt-two') ? -1 : 1);
+    r.style.setProperty('--drift', d + 'px');
+    r.style.setProperty('--drift-x', x + 'px');
+  });
+  pending = false;
+}
+addEventListener(
+  'scroll',
+  () => {
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(highlight);
     }
+  },
+  { passive: true },
+);
+addEventListener('resize', highlight);
+highlight();
+
+new ResizeObserver(highlight).observe(document.body);
+const toast = document.getElementById('notice');
+let timer;
+document.addEventListener('click', async (e) => {
+  const button = e.target.closest('.copy-email');
+  if (!button) return;
+  const email = document.body.dataset.email;
+  clearTimeout(timer);
+  try {
+    await navigator.clipboard.writeText(email);
+    toast.textContent = 'Почта скопирована: ' + email;
+    toast.hidden = false;
+    timer = setTimeout(() => (toast.hidden = true), 2600);
+  } catch {
+    const input = document.createElement('input');
+    input.value = email;
+    input.readOnly = true;
+    input.setAttribute('aria-label', 'Электронная почта');
+    const close = document.createElement('button');
+    close.textContent = 'Закрыть';
+    close.onclick = () => {
+      toast.hidden = true;
+      (button.offsetWidth ? button : toggle).focus();
+    };
+    toast.replaceChildren('Скопируйте вручную', input, close);
+    toast.hidden = false;
+    input.focus();
+    input.select();
   }
-  const sections = [...document.querySelectorAll('main [data-block][id]')].filter(section => anchors.has(section.id));
-  if (!sections.length) return;
-
-  const defaultLink = navigation.querySelector('[aria-current]');
-  const defaultType = defaultLink?.getAttribute('aria-current');
-  let current = defaultLink;
-  let frame = 0;
-
-  function updateCurrent() {
-    frame = 0;
-    const boundary = header.getBoundingClientRect().bottom + 24;
-    const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + document.documentElement.clientHeight) >= document.documentElement.scrollHeight;
-    const section = atBottom ? sections.at(-1) : sections.findLast(item => item.getBoundingClientRect().top <= boundary);
-    const next = section ? anchors.get(section.id) : defaultLink;
-    if (next === current) return;
-    current?.removeAttribute('aria-current');
-    next?.setAttribute('aria-current', section ? 'location' : defaultType);
-    current = next;
-  }
-
-  function scheduleUpdate() {
-    if (!frame) frame = requestAnimationFrame(updateCurrent);
-  }
-
-  window.addEventListener('scroll', scheduleUpdate, { passive: true });
-  window.addEventListener('resize', scheduleUpdate);
-  window.addEventListener('hashchange', scheduleUpdate);
-  window.addEventListener('pageshow', scheduleUpdate);
-  scheduleUpdate();
+});
+if (!motion.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('arrived');
+          observer.unobserve(entry.target);
+        }
+      }
+    },
+    { threshold: 0.12 },
+  );
+  document
+    .querySelectorAll('main .section > .wrap, .ribbon-transition')
+    .forEach((el) => observer.observe(el));
 }
 
+// v9: pointer-responsive motion only, no ambient wobble.
+const floatMedia = matchMedia(
+  '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+);
+for (const card of document.querySelectorAll('.start,.calc-visual')) {
+  let bounds = null;
+  const reset = () => {
+    bounds = null;
+    card.classList.remove('is-floating');
+    for (const name of ['--rx', '--ry', '--shine-x', '--shine-y']) card.style.removeProperty(name);
+  };
+  card.addEventListener('pointerenter', (e) => {
+    if (!floatMedia.matches || e.pointerType === 'touch') return;
+    bounds = card.getBoundingClientRect();
+    card.classList.add('is-floating');
+  });
+  card.addEventListener('pointermove', (e) => {
+    if (!bounds || !floatMedia.matches) return;
+    const x = Math.max(0, Math.min(1, (e.clientX - bounds.left) / bounds.width)),
+      y = Math.max(0, Math.min(1, (e.clientY - bounds.top) / bounds.height));
+    card.style.setProperty('--rx', ((0.5 - y) * 7).toFixed(2) + 'deg');
+    card.style.setProperty('--ry', ((x - 0.5) * 8).toFixed(2) + 'deg');
+    card.style.setProperty('--shine-x', (x * 100).toFixed(1) + '%');
+    card.style.setProperty('--shine-y', (y * 100).toFixed(1) + '%');
+  });
+  card.addEventListener('pointerleave', reset);
+  card.addEventListener('pointercancel', reset);
+  floatMedia.addEventListener('change', reset);
+}
+motion.addEventListener('change', highlight);
 function initContactStatus() {
   const status = document.querySelector('[data-contact-status]');
   if (!status) return;
   const { opens, closes, timeZone, replyMinutes } = status.dataset;
   const clock = new Intl.DateTimeFormat('ru-RU', {
-    timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   });
 
   function update() {
     const time = clock.format(new Date());
-    const reply = time >= closes
-      ? `Ответим завтра после ${opens} МСК.`
-      : time < opens
-        ? `Ответим сегодня после ${opens} МСК.`
-        : `Ответим в течение ${replyMinutes} минут.`;
+    const reply =
+      time >= closes
+        ? `Ответим завтра после ${opens} МСК.`
+        : time < opens
+          ? `Ответим сегодня после ${opens} МСК.`
+          : `Ответим в течение ${replyMinutes} минут.`;
     if (status.textContent !== reply) status.textContent = reply;
   }
 
@@ -91,156 +217,4 @@ function initContactStatus() {
   window.setInterval(update, 30_000);
 }
 
-function initEmailCopy() {
-  for (const contact of document.querySelectorAll('[data-email-copy]')) {
-    const address = contact.querySelector('[data-email-address]');
-    const button = contact.querySelector('[data-copy-email]');
-    const status = contact.querySelector('[data-copy-status]');
-    const shortcut = contact.classList.contains('mail-shortcut');
-    let timer;
-    function dismiss() {
-      clearTimeout(timer);
-      status.textContent = '';
-      if (shortcut) address.hidden = true;
-    }
-    if (shortcut) {
-      contact.addEventListener('keydown', event => {
-        if (event.key === 'Escape') dismiss();
-      });
-      document.addEventListener('pointerdown', event => {
-        if (!contact.contains(event.target)) dismiss();
-      });
-    }
-    function copied() {
-      dismiss();
-      status.textContent = 'Почта скопирована';
-      timer = setTimeout(dismiss, 3000);
-      button.dispatchEvent(new Event('perki:email-copied', { bubbles: true }));
-    }
-    button.hidden = false;
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(address.textContent);
-        copied();
-        return;
-      } catch {
-        // Clipboard API can be unavailable on HTTP or blocked by the browser.
-      }
-
-      dismiss();
-      address.hidden = false;
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(address);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      try {
-        if (document.execCommand('copy')) {
-          selection.removeAllRanges();
-          copied();
-          return;
-        }
-      } catch {
-        // The address stays selected for manual copying.
-      }
-      status.textContent = 'Скопируйте выделенный адрес вручную';
-    });
-  }
-}
-
-function initEdition() {
-  const button = document.querySelector('[data-edition-switch]');
-  if (!button) return;
-  const root = document.documentElement;
-  const key = 'perki.edition';
-  function apply(copper) {
-    if (copper) root.dataset.edition = 'copper';
-    else delete root.dataset.edition;
-    const label = copper ? 'Включить светлую тему' : 'Включить медную тему';
-    button.setAttribute('aria-label', label);
-    button.title = label;
-  }
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let transition;
-  let desired = root.dataset.edition === 'copper';
-
-  function change(copper, animate = false) {
-    desired = copper;
-    const busy = Boolean(transition);
-    transition?.skipTransition();
-    if (busy || !animate || reduce.matches || !document.startViewTransition) {
-      apply(copper);
-      return;
-    }
-    const rect = button.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
-    root.style.setProperty('--wave-origin', x + 'px ' + y + 'px');
-    root.style.setProperty('--wave-radius', radius + 'px');
-    root.classList.add('edition-wave');
-    function clear() {
-      root.classList.remove('edition-wave');
-      root.style.removeProperty('--wave-origin');
-      root.style.removeProperty('--wave-radius');
-      transition = undefined;
-    }
-    try {
-      // A repeated click may arrive before the first snapshot is available.
-      transition = document.startViewTransition(() => apply(desired));
-      transition.ready.catch(() => apply(desired));
-      transition.finished.then(clear, clear);
-    } catch {
-      clear();
-      apply(desired);
-    }
-  }
-
-  apply(desired);
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    const copper = !desired;
-    change(copper, true);
-    try {
-      localStorage.setItem(key, copper ? 'copper' : 'light');
-    } catch {
-      // The selected edition still works in this document with storage disabled.
-    }
-  });
-  window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) change(event.newValue === 'copper');
-  });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      try { change(localStorage.getItem(key) === 'copper'); } catch { /* Storage is optional. */ }
-    }
-  });
-}
-
-function initScrollProgress() {
-  const bar = document.querySelector('[data-scroll-progress]');
-  if (!bar) return;
-  let frame = 0;
-  function update() {
-    frame = 0;
-    const root = document.documentElement;
-    const extent = root.scrollHeight - root.clientHeight;
-    bar.hidden = extent <= 0;
-    const value = extent > 0 ? Math.max(0, Math.min(1, window.scrollY / extent)) : 0;
-    bar.style.setProperty('--scroll-progress', value);
-  }
-  function schedule() {
-    if (!frame) frame = requestAnimationFrame(update);
-  }
-  update();
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule);
-  window.addEventListener('pageshow', schedule);
-  new ResizeObserver(schedule).observe(document.body);
-}
-
-initEdition();
-initScrollProgress();
-initNavigation();
 initContactStatus();
-initEmailCopy();

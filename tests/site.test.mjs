@@ -11,51 +11,18 @@ import { solutions as products } from '../src/solutions.mjs';
 
 const read = (file) => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
-test('Открытая навигация сохраняет восемь разделов и корректные цели на всех страницах сайта', async () => {
-  const pages = [
-    { path: 'index.html', prefix: '' },
-    { path: 'privacy.html', prefix: './' },
-    { path: 'estimate/index.html', prefix: '../', current: 'Стоимость' },
-    ...products.map(({ slug }) => ({ path: `products/${slug}/index.html`, prefix: '../../', localContact: true, current: 'Решения' })),
-  ];
-  for (const { path, prefix, localContact, current, currentType = 'location' } of pages) {
-    const html = await read(path);
-    const navigation = html.match(/<nav[^>]*id="primary-nav"[^>]*>([\s\S]+?)<\/nav>/)?.[1];
-    assert.ok(navigation, path);
-    assert.doesNotMatch(html, /aria-controls="primary-nav"/, path);
-    const links = [...navigation.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
-    assert.deepEqual(links.map(([, href, , label]) => [label.replaceAll('\u00a0', ' '), href]), [
-      ['Как работаем', prefix + '#process'], ['Бизнес и технологии', prefix + '#insights'],
-      ['Бизнес‑задачи', prefix + '#tasks'], ['Решения', prefix + '#solutions'],
-      ['Стоимость', prefix + '#cost'], ['Условия', prefix + '#terms'], ['FAQ', prefix + '#faq'], ['О студии', prefix + '#about'],
-    ], path);
-    assert.deepEqual(links.filter(([, , attributes]) => attributes.includes('aria-current='))
-      .map(([, , attributes, label]) => [label, attributes.match(/aria-current="([^"]+)"/)[1]]),
-      current ? [[current, currentType]] : [], path);
-  }
+test('Пять разделов на всех маршрутах, почта и контактные действия', async()=>{
+ for(const path of ['index.html','privacy.html','estimate/index.html',...products.map(p=>'products/'+p.slug+'/index.html')]){
+ const page=await read(path);
+ const prefix=path==='index.html'?'':path==='privacy.html'?'./':path==='estimate/index.html'?'../':'../../';
+ for(const id of ['id="nav"','class="footer-nav"']){
+ const nav=page.split(id)[1].split('</nav>')[0];
+ assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).slice(0,5),['tasks','solutions','process','cost','about'].map(x=>prefix+'#'+x),path)
+ }
+ assert.match(page,/hello@perki\.tech/);assert.doesNotMatch(page,/mailto:|lead-form|perki\.edition/);
+ assert.equal(page.includes('class="founder"'),path==='index.html');
+ }
 });
-
-test('Контакты предлагают копирование адреса без почтового клиента, публичный приём закрыт', async () => {
-  const pages = [await read('index.html')];
-  for (const { slug } of products) {
-    const page = await read(`products/${slug}/index.html`);
-    pages.push(page);
-    assert.match(page, /href="#contact">Обсудить задачу/);
-    assert.ok(page.indexOf('id="contact"') < page.indexOf('Другие решения'), slug);
-  }
-  for (const page of pages) {
-    assert.match(page, /data-email-address>hello@perki\.tech/);
-    assert.match(page, /data-copy-email/);
-    assert.doesNotMatch(page, /data-lead-unavailable|Форма заявки пока недоступна/);
-    assert.match(page, /Ежедневно с 05:00 до 18:00 МСК<\/p>/);
-    assert.doesNotMatch(page, /id="lead-form"|lead-form\.mjs|mailto:|09:00–22:00/);
-  }
-  const privacy = await read('privacy.html');
-  assert.match(privacy, /data-email-address>hello@perki\.tech/);
-  assert.match(privacy, /data-copy-email/);
-  assert.doesNotMatch(privacy, /mailto:/);
-});
-
 test('Форма доступна в сборке с явным включением и сохраняет выбор продукта', async (t) => {
   const output = await mkdtemp(join(tmpdir(), 'perki-lead-preview-'));
   t.after(() => rm(output, { recursive: true, force: true }));

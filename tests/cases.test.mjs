@@ -8,14 +8,13 @@ const read = path => readFile(new URL('../' + path + 'index.html', import.meta.u
 
 test('Порядок разделов, один переход на карточку и страницы решений', async () => {
   const home = await read('');
-  assert.deepEqual([...home.matchAll(/data-block="([^"]+)"/g)].map(m=>m[1]),
-    ['navigation','hero','process','insights','tasks','solutions','cost','terms','faq','about','contact','footer']);
-  const cards = [...home.matchAll(/<article class="cf-service"[^>]*>([\s\S]*?)<\/article>/g)];
+  assert.deepEqual([...home.matchAll(/<section [^>]+id="([^"]+)"/g)].map(m=>m[1]),['top','tasks','solutions','process','insights','cost','terms','about']);
+  const cards=[...home.matchAll(/<article class="card solution"[^>]*>([\s\S]*?)<\/article>/g)];
   assert.equal(cards.length, 8);
   const links = new Set();
   for (const [, card] of cards) {
     assert.equal(card.match(/<a /g).length,1);
-    const [, link] = card.match(/href="([^"]+)"[^>]*>Как это работает<\/a>/);
+    const [, link] = card.match(/href="([^"]+)"[^>]*>Как это работает /);
     links.add(link);
     assert.ok(solutions.some(item => link === 'products/'+item.slug+'/'));
   }
@@ -23,7 +22,7 @@ test('Порядок разделов, один переход на карточ
   for (const path of ['', 'estimate/', ...solutions.map(item=>'products/'+item.slug+'/')]) {
     const html = await read(path);
     assert.doesNotMatch(html, /демо|кейс|data-lab|data-calculator|data-showcase|#demo|cf-proof|(?:cases|demos)\//i);
-    if(path.startsWith('products/')) assert.match(html,/Кому подойдёт[\s\S]*Результат для бизнеса[\s\S]*Как это работает[\s\S]*Возможности/);
+    if(path.startsWith('products/')) assert.match(html,/Кому подойдёт[\s\S]*Результат для бизнеса[\s\S]*Какие задачи решает[\s\S]*Как это работает[\s\S]*Возможности/);
   }
 });
 test('Старые адреса содержат только переходы без индексации', async () => {

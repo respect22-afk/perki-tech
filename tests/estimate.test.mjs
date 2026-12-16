@@ -1,3 +1,4 @@
+import { publicCatalog } from '../src/scenarios.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
@@ -112,12 +113,12 @@ test('Конфигуратор публикуется независимо от 
   const published = join(path, 'published'), local = join(path, 'local');
   const production = { PERKI_REVIEW: 'false', SITE_URL: 'https://perki.tech', LEAD_FORM_PUBLIC: 'false', ANALYTICS_METRIKA_PUBLIC: 'false', ANALYTICS_GOOGLE_PUBLIC: 'false' };
   build(published, production);
-  await access(join(published, 'assets', 'project-estimate.mjs'));
+  await access(join(published, 'assets', 'estimate-ui.mjs'));
   for (const asset of ['lead-form.mjs', 'lead-shared.mjs', 'analytics.mjs']) {
     await assert.rejects(access(join(published, 'assets', asset)), { code: 'ENOENT' });
   }
   const live = await readFile(join(published, 'estimate', 'index.html'), 'utf8');
-  assert.match(live, /project-estimate\.mjs\?v=[a-f0-9]+/);
+  assert.match(live, /estimate-ui\.mjs\?v=[a-f0-9]+/);
   assert.match(live, /rel="canonical" href="https:\/\/perki\.tech\/estimate\/"/);
   assert.doesNotMatch(live, /noindex|Закрытое превью|на согласовании|"hours"|"hourly"|id="lead-form"|analytics\.mjs/);
   assert.match(await readFile(join(published, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/perki\.tech\/estimate\/<\/loc>/);
@@ -127,12 +128,13 @@ test('Конфигуратор публикуется независимо от 
   assert.match(page, /noindex, follow/);
   assert.doesNotMatch(page, /"hours"|"hourly"|"links":\{"kwork"/);
   assert.deepEqual(JSON.parse(page.match(/data-estimate-data>(.*?)<\/script>/)[1]),
-    JSON.parse(JSON.stringify(model, (k,v) => ['hours','links'].includes(k) ? undefined : v)));
+    JSON.parse(JSON.stringify({...publicCatalog,previewPercent:12})));
   assert.match(page, /Закрытое превью/);
   assert.doesNotMatch(page, /id="lead-form"|id="analytics-consent"|analytics\.mjs/);
   assert.ok(page.includes('href="' + origin + '/estimate/"'));
   assert.doesNotMatch(await readFile(join(local, 'sitemap.xml'), 'utf8'), /\/estimate\//);
-  assert.equal(live.match(/data-estimate-data>(.*?)<\/script>/)[1], page.match(/data-estimate-data>(.*?)<\/script>/)[1]);
+  assert.deepEqual(JSON.parse(live.match(/data-estimate-data>(.*?)<\/script>/)[1]), JSON.parse(JSON.stringify(publicCatalog)));
+  assert.doesNotMatch(live,/previewPercent/);
   build(local, production);
   assert.equal(await readFile(join(local, 'estimate', 'index.html'), 'utf8'), live);
   for (const { slug } of products) {
@@ -141,7 +143,7 @@ test('Конфигуратор публикуется независимо от 
   }
   const home = await readFile(join(published, 'index.html'), 'utf8');
   assert.match(home, /href="estimate\/"/);
-  assert.equal([...home.matchAll(/data-block="(?:hero|tasks|solutions|cost|process|terms|about|contact)"/g)].length, 8);
+  assert.match(home,/class="cost-steps calc-visual"[\s\S]*?href="estimate\/"/);
 });
 
 test('Предложение не добавляет внутренних ставок и не указывает цену сложной разработки', () => {
