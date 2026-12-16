@@ -6,7 +6,7 @@ export const estimateDescription = 'Выберите задачу и функц�
 
 const step = (number, title) => `<header class="estimate-step"><span>Шаг ${number}</span><h2>${title}</h2></header>`;
 
-export function estimateBody(crumbs, contact) {
+export function estimateBody(crumbs, contact, { review = false } = {}) {
   const serialized = JSON.stringify(model, (key, value) => ['hours', 'links'].includes(key) ? undefined : value).replaceAll('<', '\\u003c');
   return `<main id="main" data-estimate>
     <div class="wrap estimate-intro">
@@ -15,7 +15,7 @@ export function estimateBody(crumbs, contact) {
       <h1>Сколько может стоить ваше решение?</h1>
       <p class="intro">Выберите задачу и нужные возможности. Если пока есть только идея, поможем определить первый шаг.</p>
       <div class="actions"><a class="text-link" href="#estimate-result">Перейти к оценке ↓</a><a class="text-link" href="#contact">Обсудить задачу</a></div>
-      <p class="estimate-warning">Закрытое превью · базовые цены утверждены, дополнения на согласовании</p>
+      ${review ? '<p class="estimate-warning">Закрытое превью</p>' : ''}
     </div>
     <div class="wrap estimate-layout">
       <section class="estimate-config" aria-label="Конфигурация проекта">

@@ -105,27 +105,37 @@ test('Повторные и включённые функции, смена па
   assert.match(estimateText(quote('site')), /предварительно/);
 });
 
-test('Черновые цифры и маршрут доступны только локальному превью', async t => {
+test('Конфигуратор публикуется независимо от режима превью и без внутренних данных', async t => {
   const path = await mkdtemp(join(tmpdir(), 'perki-estimate-'));
   t.after(() => rm(path, { recursive: true, force: true }));
   const build = (folder, env) => execFileSync(process.execPath, [builder, '--output', folder], { env: { ...process.env, ...env }, stdio: 'pipe' });
   assert.throws(() => build(join(path, 'blocked'), { PERKI_REVIEW: 'true', SITE_URL: 'https://perki.tech/' }));
   const published = join(path, 'published'), local = join(path, 'local');
-  build(published, { PERKI_REVIEW: 'false' });
-  await assert.rejects(access(join(published, 'estimate', 'index.html')));
-  await assert.rejects(access(join(published, 'assets', 'project-estimate.mjs')));
-  assert.doesNotMatch(await readFile(join(published, 'index.html'), 'utf8'), /href="estimate\//);
+  const production = { PERKI_REVIEW: 'false', SITE_URL: 'https://perki.tech', LEAD_FORM_PUBLIC: 'false', ANALYTICS_METRIKA_PUBLIC: 'false', ANALYTICS_GOOGLE_PUBLIC: 'false' };
+  build(published, production);
+  await access(join(published, 'assets', 'project-estimate.mjs'));
+  for (const asset of ['lead-form.mjs', 'lead-shared.mjs', 'analytics.mjs']) {
+    await assert.rejects(access(join(published, 'assets', asset)), { code: 'ENOENT' });
+  }
+  const live = await readFile(join(published, 'estimate', 'index.html'), 'utf8');
+  assert.match(live, /project-estimate\.mjs\?v=[a-f0-9]+/);
+  assert.match(live, /rel="canonical" href="https:\/\/perki\.tech\/estimate\/"/);
+  assert.doesNotMatch(live, /noindex|Закрытое превью|на согласовании|"hours"|"hourly"|id="lead-form"|analytics\.mjs/);
+  assert.match(await readFile(join(published, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/perki\.tech\/estimate\/<\/loc>/);
   build(local, { PERKI_REVIEW: 'true', SITE_URL: origin, LEAD_FORM_PUBLIC: 'true', ANALYTICS_METRIKA_PUBLIC: 'true' });
-  assert.throws(() => build(local, { PERKI_REVIEW: 'false' }), /черновой расчёт/);
+  assert.match(await readFile(join(local, 'robots.txt'), 'utf8'), /Disallow: \//);
   const page = await readFile(join(local, 'estimate', 'index.html'), 'utf8');
   assert.match(page, /noindex, follow/);
   assert.doesNotMatch(page, /"hours"|"hourly"|"links":\{"kwork"/);
   assert.deepEqual(JSON.parse(page.match(/data-estimate-data>(.*?)<\/script>/)[1]),
     JSON.parse(JSON.stringify(model, (k,v) => ['hours','links'].includes(k) ? undefined : v)));
-  assert.match(page, /базовые цены утверждены/);
+  assert.match(page, /Закрытое превью/);
   assert.doesNotMatch(page, /id="lead-form"|id="analytics-consent"|analytics\.mjs/);
   assert.ok(page.includes('href="' + origin + '/estimate/"'));
   assert.doesNotMatch(await readFile(join(local, 'sitemap.xml'), 'utf8'), /\/estimate\//);
+  assert.equal(live.match(/data-estimate-data>(.*?)<\/script>/)[1], page.match(/data-estimate-data>(.*?)<\/script>/)[1]);
+  build(local, production);
+  assert.equal(await readFile(join(local, 'estimate', 'index.html'), 'utf8'), live);
   for (const { slug } of products) {
     for (const dir of ['products', 'demos']) {
       const html = await readFile(join(local, dir, slug, 'index.html'), 'utf8');
@@ -136,7 +146,8 @@ test('Черновые цифры и маршрут доступны тольк�
     const html = await readFile(join(local, 'cases', slug, 'index.html'), 'utf8');
     assert.ok(html.includes('estimate/?type=' + estimateTypes[product]), slug);
   }
-  const home = await readFile(join(local, 'index.html'), 'utf8');
+  const home = await readFile(join(published, 'index.html'), 'utf8');
+  assert.match(home, /href="estimate\/"/);
   assert.equal([...home.matchAll(/data-block="(?:hero|tasks|solutions|examples|process|terms|about|contact)"/g)].length, 8);
 });
 

@@ -9,6 +9,7 @@
 /assets/theme.css
 /assets/favicon.svg
 /dist/
+/dist-review/
 node_modules/
 .env
 .env.*

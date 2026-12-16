@@ -1,4 +1,4 @@
-import { access, copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,13 +30,6 @@ const review = process.env.PERKI_REVIEW === 'true';
 if (review && (!localHTTP || !outputPath)) {
   throw new Error('Для закрытого превью PERKI_REVIEW укажите локальный SITE_URL и отдельный --output.');
 }
-if (!review) {
-  const hasDraft = await access(new URL('estimate/index.html', output)).then(() => true, error => {
-    if (error.code === 'ENOENT') return false;
-    throw error;
-  });
-  if (hasDraft) throw new Error('В папке сборки остался черновой расчёт. Укажите пустой --output для публичной сборки.');
-}
 
 const telegramChat = contacts.telegram ? new URL(contacts.telegram) : null;
 if (telegramChat) {
@@ -64,6 +57,13 @@ const studio = {
 
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const write = (path, content) => writeFile(new URL(path, output), content);
+// The existing Pages job uploads dist. Stop before writing it if a repository
+// variable would unexpectedly enable collection or expose a review build.
+const pagesRelease = process.env.GITHUB_ACTIONS === 'true' && outputPath && resolve(outputPath) === resolve('dist');
+const collectionFlags = ['LEAD_FORM_PUBLIC', 'ANALYTICS_METRIKA_PUBLIC', 'ANALYTICS_GOOGLE_PUBLIC'];
+if (pagesRelease && (review || collectionFlags.some(key => process.env[key] === 'true'))) {
+  throw new Error('Публикация PERKI 3.1 требует отключённой аналитики, формы и режима превью.');
+}
 const analytics = analyticsOptions(review ? {} : process.env);
 const showLeadForm = !review && process.env.LEAD_FORM_PUBLIC === 'true';
 const leadTemplate = showLeadForm ? await read('src/lead-form.html') : '';
@@ -96,7 +96,8 @@ const labScripts = labFiles.filter(file => file.endsWith('.js')).sort().map(file
 const labSources = await Promise.all(labScripts.map(file => read('assets/' + file)));
 const pageAssets = [
   'edition.css', 'app.js', 'labs.js', 'styles.css', 'labs.css', 'showcase.js', 'interface-preview.css', 'product-showcase.css', 'hero-showcase.css',
-  'case-studies.css', 'customer-first.css', ...(review ? ['project-estimate.mjs'] : []), 'founder-portrait.webp', 'lead-form.mjs', 'lead-shared.mjs',
+  'case-studies.css', 'customer-first.css', 'project-estimate.mjs', 'founder-portrait.webp',
+  ...(showLeadForm ? ['lead-form.mjs', 'lead-shared.mjs'] : []),
   ...(analytics.enabled ? ['analytics.mjs', 'analytics.css'] : []),
   ...labSheets.map(file => 'labs/' + file),
 ];
@@ -148,7 +149,7 @@ function footer(home = './', prefix = '', { contactsInFooter = false, product } 
       <a href="${prefix}cases/">Кейсы</a>
       <a href="${home}#insights">Бизнес и технологии</a>
       <a href="${home}#contact">Контакты</a>
-      ${review ? estimateLink(prefix, estimateTypes[product?.slug], 'Калькулятор стоимости', product?.slug) : ''}
+      ${estimateLink(prefix, estimateTypes[product?.slug], 'Калькулятор стоимости', product?.slug)}
       <a href="${prefix}privacy.html">Конфиденциальность</a>${analytics.enabled ? '\n      ' + analyticsSettings : ''}
     </nav>
     ${contactsInFooter ? `<div class="footer__contacts" role="group" aria-label="Контакты PERKI">
@@ -343,7 +344,7 @@ function contactSection(product, { homepage = false, estimateType = '' } = {}) {
       <div class="contact-details">
         <p class="intro">${homepage ? 'Необязательно знать, какой инструмент вам нужен. Расскажите, что хотите изменить, улучшить или автоматизировать. Начнём с малого.' : 'Расскажите, какой процесс хотите улучшить. Вместе определим, с чего начать, и согласуем объём, срок и стоимость.'}</p>
         ${homepage ? '<a class="btn" href="#contact-options">Обсудить задачу <span aria-hidden="true">↗</span></a>' : ''}
-        ${review && estimateType ? `<p>${estimateLink('../../', estimateType, 'Рассчитать аналогичный проект', product.slug)}</p>` : ''}
+        ${estimateType ? `<p>${estimateLink('../../', estimateType, 'Рассчитать аналогичный проект', product.slug)}</p>` : ''}
 
         <div class="contact-panel" id="contact-options">
           ${contactOptions()}
@@ -365,7 +366,7 @@ function labShell(product, { standalone = false } = {}) {
       <p>Интерфейс загружается.</p>
       <noscript><p>Для интерактивного интерфейса нужен JavaScript. Описание продукта доступно на странице.</p></noscript>
     </div>
-    ${review && !standalone ? `<p class="cf-standalone-actions">${estimateLink('../../', estimateTypes[product.slug], 'Хочу похожее решение', product.slug)}</p>` : ''}
+    ${!standalone ? `<p class="cf-standalone-actions">${estimateLink('../../', estimateTypes[product.slug], 'Хочу похожее решение', product.slug)}</p>` : ''}
   </div>`;
 }
 
@@ -404,7 +405,7 @@ function productPage(product) {
       <div class="section-heading">
         <p class="intro">${escapeHTML(product.summary)}</p>
 
-        <div class="actions"><a class="btn" href="${adaptation}">Обсудить задачу</a><a class="text-link" href="#demo">Попробовать демо</a>${review ? estimateLink(home, estimateTypes[product.slug], undefined, product.slug) : ''}</div>
+        <div class="actions"><a class="btn" href="${adaptation}">Обсудить задачу</a><a class="text-link" href="#demo">Попробовать демо</a>${estimateLink(home, estimateTypes[product.slug], undefined, product.slug)}</div>
       </div>
       <dl class="product-facts">
         <div><dt>Кому подойдёт</dt><dd>${escapeHTML(product.audience)}</dd></div>
@@ -449,7 +450,7 @@ const home = (await read('src/home.html'))
   .replace('{{FOUNDER_TITLE}}', escapeHTML(founder.name))
   .replace('{{FOUNDER_IMAGE}}', asset('./', 'founder-portrait.webp'))
   .replace('{{NEEDS}}', needsList())
-  .replace('{{SERVICES}}', serviceList(review))
+  .replace('{{SERVICES}}', serviceList())
   .replace('{{HERO_SHOWCASE}}', heroShowcase())
 
   .replace('{{DEMOS}}', `<div class="cf-demo-grid">${products.map(product => `<article class="cf-demo-card" data-product-card>
@@ -459,7 +460,7 @@ const home = (await read('src/home.html'))
   .replace('{{CASE_LISTING}}', caseListing())
   .replace('{{INSIGHTS}}', insights.map(({ title, summary }) => `<article><h3>${heading(title)}</h3><p>${escapeHTML(summary)}</p></article>`).join('\n'))
 
-  .replace('{{ESTIMATE_FAQ}}', review ? estimateLink('', '', 'Калькулятор стоимости') : '')
+  .replace('{{ESTIMATE_FAQ}}', estimateLink('', '', 'Калькулятор стоимости'))
   .replace('{{CONTACT_SECTION}}', contactSection(undefined, { homepage: true }));
 
 const homePage = page({
@@ -555,18 +556,19 @@ const theme = `/* Сгенерировано из src/site.mjs командой 
 `;
 
 await write('index.html', homePage);
-if (review) {
+async function writeEstimate() {
   const title = estimateTitle + ' — ' + brand.name;
   const path = '/estimate/';
   const items = [{ name: 'Главная', href: '../', path: '/' }, { name: 'Решения', href: '../#solutions', path: '/#solutions' }, { name: estimateTitle, path }];
   await mkdir(new URL('estimate/', output), { recursive: true });
   await write('estimate/index.html', page({
     title, description: estimateDescription, path, prefix: '../', estimate: true,
-    body: primaryHeader('../', { contact: '#contact' }) + estimateBody(breadcrumbs(items), contactSection()) + footer('../', '../'),
+    body: primaryHeader('../', { contact: '#contact' }) + estimateBody(breadcrumbs(items), contactSection(), { review }) + footer('../', '../'),
     schema: [{ '@type': 'WebPage', name: estimateTitle, url: siteBase + path, inLanguage: 'ru' }, breadcrumbSchema(items)],
     tracking: { type: 'service' },
   }));
 }
+await writeEstimate();
 await write('privacy.html', privacyPage);
 await write('assets/theme.css', theme);
 await write('assets/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${brand.palette.ink}" d="M0 0h64v64H0z"/><text x="12" y="46" fill="${brand.palette.white}" font-family="Arial,sans-serif" font-weight="700" font-size="46">${escapeHTML(brand.wordmark[0])}</text><path fill="${brand.palette.accent}" d="M45 37h10v10H45z"/></svg>\n`);
@@ -582,7 +584,7 @@ async function writeDemo(product, slug = product.slug) {
 
     body: `<main id="main"><h1 class="skip-link">${escapeHTML(product.title)}</h1>${labShell(product, { standalone: true })}
     <div class="cf-standalone-actions"><a class="text-link" href="../../#contact">Обсудить задачу</a><a class="text-link" href="../../${directory}">О продукте</a>
-    ${review ? estimateLink('../../', estimateTypes[product.slug], 'Хочу похожее решение', product.slug) : ''}</div></main>`,
+    ${estimateLink('../../', estimateTypes[product.slug], 'Хочу похожее решение', product.slug)}</div></main>`,
     prefix: '../../',
     schema: [{ '@type': 'WebPage', name: product.title, url: siteBase + '/' + directory, inLanguage: 'ru' }],
     lab: product.lab,
@@ -622,12 +624,12 @@ for (const study of caseStudies) {
   await write(directory + 'index.html', casePage(study));
 }
 
-const paths = ['/', ...products.map(({ slug }) => `/products/${slug}/`), privacyPath, casesPath, ...caseStudies.map(casePath)];
+const paths = ['/', ...products.map(({ slug }) => `/products/${slug}/`), privacyPath, casesPath, ...caseStudies.map(casePath), '/estimate/'];
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map((path) => `  <url><loc>${escapeHTML(siteBase + path)}</loc></url>`).join('\n')}
+${(review ? [] : paths).map((path) => `  <url><loc>${escapeHTML(siteBase + path)}</loc></url>`).join('\n')}
 </urlset>
 `);
-await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${siteBase}/sitemap.xml\n`);
+await write('robots.txt', review ? `User-agent: *\nDisallow: /\n` : `User-agent: *\nAllow: /\nSitemap: ${siteBase}/sitemap.xml\n`);
 
 console.log(`Собрано страниц: ${paths.length}`);

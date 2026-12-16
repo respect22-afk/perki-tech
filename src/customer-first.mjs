@@ -45,16 +45,16 @@ export function needsList() {
     `<a class="cf-need" href="#solution-${type}"><h3>${escapeHTML(need)}</h3><p>${escapeHTML(explanation)}</p><span aria-hidden="true">↗</span></a>`).join('\n');
 }
 
-export function serviceList(preview) {
+export function serviceList() {
   const price = type => {
     const pkg = packages[offers[type] ?? ({ calc: 'browser', kpi: 'kpi', crm: 'segments' })[type]];
-    if (!preview || !pkg) return '';
+    if (!pkg) return '';
     return ' ' + pkg.name + ' — ' + pkg.price.toLocaleString('ru-RU') + ' ₽ за базовый пакет.';
   };
   return services.map(([type, name, summary, links]) => `<article class="cf-service" id="solution-${type}">
     <h3>${escapeHTML(name)}</h3><p>${escapeHTML(summary)}${price(type)}</p>
     <div class="cf-service__links">${links.map(([slug,label]) => `<a class="text-link" href="products/${slug}/">${escapeHTML(label)}</a>`).join('')}
-    ${preview ? estimateLink('', type, type === 'site' ? 'Рассчитать стоимость сайта' : 'Оценить стоимость', type === 'crm' ? 'crm-segmentation' : '') : ''}
+    ${estimateLink('', type, type === 'site' ? 'Рассчитать стоимость сайта' : 'Оценить стоимость', type === 'crm' ? 'crm-segmentation' : '')}
     <a class="text-link" href="#contact">Обсудить задачу</a></div>
     ${kworkLink(type)}
   </article>`).join('\n');
