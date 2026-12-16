@@ -6,11 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { estimateCatalog, model, packages } from '../src/estimate-catalog.mjs';
-import { estimateTypes } from '../src/customer-first.mjs';
+import { estimateTypes, services } from '../src/customer-first.mjs';
 import { estimateProject, estimateText, selectionFromURL } from '../assets/project-estimate.mjs';
 import { proposal } from '../src/proposal.mjs';
 import { products } from '../src/site.mjs';
-import { caseStudies } from '../src/cases.mjs';
 
 const origin = 'http://127.0.0.1:7901';
 const builder = fileURLToPath(new URL('../build.mjs', import.meta.url));
@@ -23,7 +22,7 @@ test('Предвыбор принимает один разрешённый ид
     assert.equal(selectionFromURL(estimateCatalog, url(q)), 'unknown');
   }
   for (const { slug } of products) assert.ok(estimateCatalog[estimateTypes[slug]]);
-  for (const { product } of caseStudies) assert.ok(estimateCatalog[estimateTypes[product]]);
+  for (const [type] of services) assert.ok(estimateCatalog[type]);
 });
 
 test('Все десять пакетов доступны по цене и сроку справочника', () => {
@@ -137,18 +136,12 @@ test('Конфигуратор публикуется независимо от 
   build(local, production);
   assert.equal(await readFile(join(local, 'estimate', 'index.html'), 'utf8'), live);
   for (const { slug } of products) {
-    for (const dir of ['products', 'demos']) {
-      const html = await readFile(join(local, dir, slug, 'index.html'), 'utf8');
-      assert.ok(html.includes('estimate/?type=' + estimateTypes[slug]), slug);
-    }
-  }
-  for (const { slug, product } of caseStudies) {
-    const html = await readFile(join(local, 'cases', slug, 'index.html'), 'utf8');
-    assert.ok(html.includes('estimate/?type=' + estimateTypes[product]), slug);
+    const html = await readFile(join(local, 'products', slug, 'index.html'), 'utf8');
+    assert.ok(html.includes('estimate/?type=' + estimateTypes[slug]), slug);
   }
   const home = await readFile(join(published, 'index.html'), 'utf8');
   assert.match(home, /href="estimate\/"/);
-  assert.equal([...home.matchAll(/data-block="(?:hero|tasks|solutions|examples|process|terms|about|contact)"/g)].length, 8);
+  assert.equal([...home.matchAll(/data-block="(?:hero|tasks|solutions|cost|process|terms|about|contact)"/g)].length, 8);
 });
 
 test('Предложение не добавляет внутренних ставок и не указывает цену сложной разработки', () => {

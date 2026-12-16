@@ -11,14 +11,14 @@ export const needs = [
 ];
 
 export const services = [
-  ['excel','Excel и Google Sheets','Собираем расчёты и отчёты в привычной среде. Можно начать с одной таблицы.',[['crm-segmentation','Попробовать сегментацию в демо']]],
-  ['calc','Бизнес-калькуляторы','Считайте цену, себестоимость и прибыль по согласованным правилам.',[['calculators','Калькуляторы для бизнеса'],['manager-desk','Коммерческий кабинет']]],
-  ['analytics','Аналитика и отчётность','Сводите показатели из файлов и таблиц в отчёт, по которому удобно принимать решения.',[['crm-segmentation','Анализ и сегментация CRM'],['calculators','Калькулятор себестоимости']]],
-  ['crm','CRM и управление продажами','Распределяйте сделки, фиксируйте договорённости и планируйте следующие контакты.',[['crm-reactivation','Карта клиентской базы'],['manager-desk','Коммерческий кабинет'],['crm-segmentation','Сегментация CRM']]],
-  ['kpi','KPI и мотивация','Сравнивайте модели оплаты и смотрите, как показатели влияют на выплаты.',[['motivation','Калькулятор мотивации'],['service-map','График сервиса']]],
-  ['web','Веб-приложения','Объединяйте участников, сроки и данные одного процесса в рабочем инструменте.',[['service-map','Карта объектов и график сервиса']]],
-  ['site','Сайты и лендинги','Помогаем посетителю понять предложение, посмотреть примеры и связаться с вами.',[]],
-  ['bot','Боты и интеграции','Настраиваем уведомления и передачу данных по согласованным правилам.',[]],
+  ['excel','Excel и Google Sheets','Собираем расчёты и отчёты в привычной среде. Можно начать с одной таблицы.'],
+  ['calc','Бизнес-калькуляторы','Считайте цену, себестоимость и прибыль по согласованным правилам.'],
+  ['analytics','Аналитика и отчётность','Сводите показатели из файлов и таблиц в отчёт, по которому удобно принимать решения.'],
+  ['crm','CRM и управление продажами','Распределяйте сделки, фиксируйте договорённости и планируйте следующие контакты.'],
+  ['kpi','KPI и мотивация','Сравнивайте модели оплаты и смотрите, как показатели влияют на выплаты.'],
+  ['web','Веб-приложения','Объединяйте участников, сроки и данные одного процесса в рабочем инструменте.'],
+  ['site','Сайты и лендинги','Помогаем посетителю понять предложение, посмотреть примеры и связаться с вами.'],
+  ['bot','Боты и интеграции','Настраиваем уведомления и передачу данных по согласованным правилам.'],
 ];
 
 export const estimateTypes = { 'crm-reactivation':'crm', 'crm-segmentation':'crm', 'manager-desk':'crm', 'service-map':'web', motivation:'kpi', calculators:'calc' };
@@ -45,17 +45,11 @@ export function needsList() {
     `<a class="cf-need" href="#solution-${type}"><h3>${escapeHTML(need)}</h3><p>${escapeHTML(explanation)}</p><span aria-hidden="true">↗</span></a>`).join('\n');
 }
 
+export const serviceSlug = type => ({ calc: 'calculators', kpi: 'motivation' })[type] ?? type;
+
 export function serviceList() {
-  const price = type => {
-    const pkg = packages[offers[type] ?? ({ calc: 'browser', kpi: 'kpi', crm: 'segments' })[type]];
-    if (!pkg) return '';
-    return ' ' + pkg.name + ' — ' + pkg.price.toLocaleString('ru-RU') + ' ₽ за базовый пакет.';
-  };
-  return services.map(([type, name, summary, links]) => `<article class="cf-service" id="solution-${type}">
-    <h3>${escapeHTML(name)}</h3><p>${escapeHTML(summary)}${price(type)}</p>
-    <div class="cf-service__links">${links.map(([slug,label]) => `<a class="text-link" href="products/${slug}/">${escapeHTML(label)}</a>`).join('')}
-    ${estimateLink('', type, type === 'site' ? 'Рассчитать стоимость сайта' : 'Оценить стоимость', type === 'crm' ? 'crm-segmentation' : '')}
-    <a class="text-link" href="#contact">Обсудить задачу</a></div>
-    ${kworkLink(type)}
+  return services.map(([type, name, summary]) => `<article class="cf-service" id="solution-${type}">
+    <h3>${escapeHTML(name)}</h3><p>${escapeHTML(summary)}</p>
+    <div class="cf-service__links"><a class="btn" href="products/${serviceSlug(type)}/" aria-label="Как это работает — ${escapeHTML(name)}">Как это работает</a></div>
   </article>`).join('\n');
 }

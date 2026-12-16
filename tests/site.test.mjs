@@ -6,17 +6,16 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { caseStudies } from '../src/cases.mjs';
-import { products } from '../src/site.mjs';
+
+import { solutions as products } from '../src/solutions.mjs';
 
 const read = (file) => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
-test('Открытая навигация сохраняет шесть разделов и корректные цели на всех страницах сайта', async () => {
+test('Открытая навигация сохраняет восемь разделов и корректные цели на всех страницах сайта', async () => {
   const pages = [
     { path: 'index.html', prefix: '' },
     { path: 'privacy.html', prefix: './' },
-    { path: 'cases/index.html', prefix: '../', current: 'Кейсы', currentType: 'page' },
-    ...caseStudies.map(({ slug }) => ({ path: `cases/${slug}/index.html`, prefix: '../../', localContact: true, current: 'Кейсы' })),
+    { path: 'estimate/index.html', prefix: '../', current: 'Стоимость' },
     ...products.map(({ slug }) => ({ path: `products/${slug}/index.html`, prefix: '../../', localContact: true, current: 'Решения' })),
   ];
   for (const { path, prefix, localContact, current, currentType = 'location' } of pages) {
@@ -26,8 +25,9 @@ test('Открытая навигация сохраняет шесть разд
     assert.doesNotMatch(html, /aria-controls="primary-nav"/, path);
     const links = [...navigation.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(([, href, , label]) => [label.replaceAll('\u00a0', ' '), href]), [
-      ['Бизнес‑задачи', prefix + '#tasks'], ['Решения', prefix + '#solutions'], ['Кейсы', prefix + 'cases/'],
-      ['Как работаем', prefix + '#process'], ['Бизнес и технологии', prefix + '#insights'], ['О PERKI', prefix + '#about'],
+      ['Как работаем', prefix + '#process'], ['Бизнес и технологии', prefix + '#insights'],
+      ['Бизнес‑задачи', prefix + '#tasks'], ['Решения', prefix + '#solutions'],
+      ['Стоимость', prefix + '#cost'], ['Условия', prefix + '#terms'], ['FAQ', prefix + '#faq'], ['О студии', prefix + '#about'],
     ], path);
     assert.deepEqual(links.filter(([, , attributes]) => attributes.includes('aria-current='))
       .map(([, , attributes, label]) => [label, attributes.match(/aria-current="([^"]+)"/)[1]]),
@@ -68,7 +68,6 @@ test('Форма доступна в сборке с явным включени
   const paths = [
     ['index.html', ''],
     ...products.map(({ slug }) => [`products/${slug}/index.html`, slug]),
-    ...caseStudies.map(({ slug, product }) => [`cases/${slug}/index.html`, product]),
   ];
   for (const [path, selected] of paths) {
     const page = await readFile(join(output, path), 'utf8');
@@ -82,51 +81,5 @@ test('Форма доступна в сборке с явным включени
     assert.match(page, /Мы не передаём их третьим лицам для рекламных целей и не подписываем вас на рассылки/);
     assert.match(page, /href="https:\/\/example\.test\/consent">Текст согласия/);
     assert.match(page, /href="https:\/\/example\.test\/policy">Политика конфиденциальности/);
-  }
-});
-
-test('Маршруты: каталог содержит только шесть продуктов, все демо открываются по целевым якорям', async () => {
-  const home = await read('index.html');
-  assert.equal(products.length, 6);
-  assert.equal([...home.matchAll(/data-product-card>/g)].length, 6);
-  assert.equal([...home.matchAll(/data-showcase-slide\b/g)].length, 4);
-  assert.ok(home.includes('data-calculator'));
-  for (const { slug, lab } of products) {
-    assert.ok(home.includes(`href="products/${slug}/"`), slug);
-    assert.ok(home.includes(`href="products/${slug}/#demo"`), slug);
-    const page = await read(`products/${slug}/index.html`);
-    const embed = await read(`demos/${slug}/index.html`);
-    assert.ok(page.includes('id="demo"'), slug);
-    assert.ok(page.includes(`data-lab="${lab}" data-lab-live`), slug);
-    assert.ok(embed.includes(`data-lab="${lab}" data-lab-live`), slug);
-  }
-  assert.ok(!home.includes('products/project-map/'));
-});
-
-test('Маршруты: калькулятор стартует в режиме расчёта, а старый адрес доски открывает сервис', async () => {
-  for (const route of ['products', 'demos']) {
-    const page = await read(`${route}/calculators/index.html`);
-    assert.match(page, /data-lab="sales" data-lab-live data-initial="estimate"/);
-  }
-  const redirect = await read('products/project-map/index.html');
-  assert.ok(redirect.includes('url=../service-map/?view=board#demo'));
-  const oldEmbed = await read('demos/project-map/index.html');
-  assert.match(oldEmbed, /data-lab="service" data-lab-live data-initial="board"/);
-});
-
-test('Продуктовые страницы: сразу после описания идёт инструкция и рабочее демо', async () => {
-  for (const { slug, demoSteps } of products) {
-    const page = await read(`products/${slug}/index.html`);
-    const blocks = [...page.matchAll(/<section\b[^>]*\bdata-block="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
-    assert.deepEqual(blocks.slice(0, 2).map(([, name]) => name), ['product-intro', 'product-demo'], slug);
-    const demo = blocks[1][2];
-    assert.ok(demoSteps.length >= 2 && demoSteps.length <= 3, slug);
-    for (const step of demoSteps) {
-      const guide = demo.indexOf(`<li>${step}</li>`);
-      assert.ok(guide !== -1 && guide < demo.indexOf('data-lab-live'), slug);
-    }
-    assert.match(demo, /Сбросить демо/);
-    assert.equal([...page.matchAll(/\bdata-lab-live\b/g)].length, 1, slug);
-    assert.doesNotMatch(page, /Скриншоты интерфейса|data-(?:product-gallery|gallery-shot)|assets\/screens\/|<img\b/, slug);
   }
 });

@@ -17,14 +17,30 @@
           <h2 id="start-title">С чего начнём?</h2>
           <a href="#tasks">Знаю проблему, ищу решение <span aria-hidden="true">↗</span></a>
           <a href="#solutions">Знаю, какой инструмент нужен <span aria-hidden="true">↗</span></a>
-          <a href="#cases">Хочу увидеть примеры <span aria-hidden="true">↗</span></a>
+          <a href="#cost">Хочу узнать стоимость проекта <span aria-hidden="true">↗</span></a>
         </aside>
       </div>
-      <ul class="hero__terms cf-proof" aria-label="Опыт и примеры">
-        <li><strong>15 лет</strong> управленческого опыта</li>
-        <li><strong>6</strong> интерактивных демоверсий</li>
-        <li><strong>4</strong> примера решения бизнес-задач</li>
-      </ul>
+    </div>
+  </section>
+
+  <section class="section section--line" id="process" data-block="process">
+    <div class="wrap">
+      <h2 id="development">От задачи до результата</h2>
+      <p class="intro cf-section-intro">Необязательно разбираться в технологиях. Достаточно рассказать о своей задаче.</p>
+      <ol class="steps cf-steps">
+        <li><h3>Знакомство</h3><p>Вы рассказываете о задаче.</p></li>
+        <li><h3>Решение</h3><p>Обсуждаем подходящий инструмент и возможные варианты.</p></li>
+        <li><h3>Согласование</h3><p>Фиксируем объём работ, стоимость, сроки и ожидаемый результат.</p></li>
+        <li><h3>Разработка</h3><p>Создаём и тестируем решение.</p></li>
+        <li><h3>Передача</h3><p>Передаём согласованный результат и инструкцию, обсуждаем дальнейшее сопровождение.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--line" id="insights" data-block="insights">
+    <div class="wrap">
+      <h2>Бизнес и технологии</h2>
+      <div class="articles">{{INSIGHTS}}</div>
     </div>
   </section>
 
@@ -46,44 +62,10 @@
     </div>
   </section>
 
-  <section class="cf-examples" id="examples" data-block="examples" aria-labelledby="cases-title">
-    {{CASE_LISTING}}
-    <div class="wrap cf-demos" id="product-grid">
-      <div class="section-heading"><h2>Попробуйте инструменты</h2><p class="intro">Демонстрации работают на учебных данных. Проверьте интересующий сценарий в браузере.</p></div>
-      {{DEMOS}}
-      <details class="cf-demo-preview"><summary>Быстрый обзор интерфейсов</summary>{{HERO_SHOWCASE}}</details>
-    </div>
-    <div class="section section--dark cf-time" id="tools" data-block="calculator">
-      <div class="wrap">
-        <div class="section-heading">
-          <h2>Сколько времени уходит на ручную работу?</h2>
-          <p class="intro">Укажите, сколько раз в неделю вы выполняете одну и ту же операцию и сколько минут она занимает.</p>
-        </div>
-        <div class="calculator" data-calculator>
-          <div class="calculator__inputs">
-            <div class="range-field"><label for="ops">Операций в неделю</label><output id="opsOut" for="ops">50</output><input id="ops" type="range" min="5" max="300" value="50"></div>
-            <div class="range-field"><label for="mins">Минут на одну операцию</label><output id="minsOut" for="mins">12</output><input id="mins" type="range" min="2" max="60" value="12"></div>
-          </div>
-          <div class="calculator__result">
-            <span>Затраты времени</span><output id="hours" for="ops mins">40</output><span>часов за четыре недели</span>
-            <p>Экономия зависит от того, какую часть работы вы автоматизируете.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--line" id="process" data-block="process">
-    <div class="wrap">
-      <h2 id="development">От задачи до результата</h2>
-      <p class="intro cf-section-intro">Необязательно разбираться в технологиях. Достаточно рассказать о своей задаче.</p>
-      <ol class="steps cf-steps">
-        <li><h3>Знакомство</h3><p>Вы рассказываете о задаче.</p></li>
-        <li><h3>Решение</h3><p>Обсуждаем подходящий инструмент и возможные варианты.</p></li>
-        <li><h3>Согласование</h3><p>Фиксируем объём работ, стоимость, сроки и ожидаемый результат.</p></li>
-        <li><h3>Разработка</h3><p>Создаём и тестируем решение.</p></li>
-        <li><h3>Передача</h3><p>Передаём согласованный результат и инструкцию, обсуждаем дальнейшее сопровождение.</p></li>
-      </ol>
+  <section class="section section--line" id="cost" data-block="cost">
+    <div class="wrap section-heading">
+      <h2>Калькулятор стоимости проекта</h2>
+      <div><a class="btn" href="estimate/">Рассчитать стоимость проекта</a></div>
     </div>
   </section>
 
@@ -126,8 +108,7 @@
           <p>В основе каждого проекта — понимание бизнес-задачи, персональная ответственность за результат и рациональный подход к технологиям.</p>
         </div>
       </article>
-      <section class="cf-insights" id="insights" data-block="insights" aria-labelledby="insights-title"><h3 id="insights-title">Бизнес и технологии</h3><div class="articles">{{INSIGHTS}}</div></section>
     </div>
+    {{CONTACT_SECTION}}
   </section>
-  {{CONTACT_SECTION}}
 </main>

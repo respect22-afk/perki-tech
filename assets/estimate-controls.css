@@ -1,0 +1,35 @@
+.lab-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 11px 15px; }
+.lab-field { min-width: 0; display: grid; gap: 5px; align-content: start; font-size: .875rem; font-weight: 700; }
+.lab-field :is(input:not([type="checkbox"]), select, textarea) {
+  display: block; width: 100%; min-width: 0; min-height: 42px; padding: 8px 9px;
+  background-color: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: 0; font-size: 1rem; font-weight: 400;
+}
+/* Each field occupies the label and control tracks of its visual row. */
+:where(.lab-fields) > .lab-field > span:first-child {
+  overflow-wrap: anywhere;
+}
+@supports (grid-template-rows: subgrid) {
+  :is(.lab-fields) > .lab-field {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+}
+@supports not (grid-template-rows: subgrid) {
+  :is(.lab-fields) > .lab-field {
+    display: flex;
+    flex-direction: column;
+  }
+  :is(.lab-fields) > .lab-field > :is(input, select, textarea) {
+    margin-block-start: auto;
+  }
+}
+.lab-field textarea { resize: vertical; }
+.lab-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea):enabled:not([aria-invalid="true"], [readonly]):is(:hover, :active) { border-color: var(--accent); }
+.lab-field [aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
+.lab-button {
+  color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 0;
+  min-height: 40px; font-size: .875rem; line-height: 1.25; padding: 8px 11px; font-weight: 700;
+}
+.lab-button:enabled:is(:hover, :active) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.lab-button:disabled { opacity: .58; cursor: default; }
+.lab-note { font-size: .875rem; color: var(--muted); line-height: 1.45; }

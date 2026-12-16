@@ -1,77 +1,40 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import test from 'node:test';
-import { caseStudies } from '../src/cases.mjs';
 import { products } from '../src/site.mjs';
+import { solutions } from '../src/solutions.mjs';
+import { caseStudies } from '../src/cases.mjs';
+const read = path => readFile(new URL('../' + path + 'index.html', import.meta.url), 'utf8');
 
-const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
-
-test('Кейсы: основное меню, компактный блок главной и отдельный каталог', async () => {
-  const [home, catalog] = await Promise.all([read('index.html'), read('cases/index.html')]);
-  assert.match(home, /<nav[^>]+id="primary-nav"[\s\S]*?<a href="cases\/" class="primary-nav__cases">Кейсы<\/a>[\s\S]*?<\/nav>/);
-  assert.match(catalog, /<a href="\.\.\/cases\/" class="primary-nav__cases" aria-current="page">Кейсы<\/a>/);
-  const calculator = home.indexOf('data-block="calculator"');
-  const listing = home.indexOf('data-block="cases"');
-  const process = home.indexOf('data-block="process"');
-  assert.ok(listing >= 0 && calculator > listing && process > calculator);
-  for (const [html, prefix, tag] of [[home, '', 'h3'], [catalog, '../', 'h2']]) {
-    assert.deepEqual([...html.matchAll(/data-case-card="([^"]+)"/g)].map(([, slug]) => slug), caseStudies.map(item => item.slug));
-    for (const { slug } of caseStudies) {
-      assert.ok(html.includes(`class="case-card__link" href="${prefix}cases/${slug}/"`), slug);
-      assert.ok(html.includes(`<${tag} class="case-card__title" id="case-card-${slug}">`), slug);
-    }
+test('Порядок разделов, один переход на карточку и страницы решений', async () => {
+  const home = await read('');
+  assert.deepEqual([...home.matchAll(/data-block="([^"]+)"/g)].map(m=>m[1]),
+    ['navigation','hero','process','insights','tasks','solutions','cost','terms','faq','about','contact','footer']);
+  const cards = [...home.matchAll(/<article class="cf-service"[^>]*>([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length, 8);
+  const links = new Set();
+  for (const [, card] of cards) {
+    assert.equal(card.match(/<a /g).length,1);
+    const [, link] = card.match(/href="([^"]+)"[^>]*>Как это работает<\/a>/);
+    links.add(link);
+    assert.ok(solutions.some(item => link === 'products/'+item.slug+'/'));
+  }
+  assert.equal(links.size, 8);
+  for (const path of ['', 'estimate/', ...solutions.map(item=>'products/'+item.slug+'/')]) {
+    const html = await read(path);
+    assert.doesNotMatch(html, /демо|кейс|data-lab|data-calculator|data-showcase|#demo|cf-proof|(?:cases|demos)\//i);
+    if(path.startsWith('products/')) assert.match(html,/Кому подойдёт[\s\S]*Результат для бизнеса[\s\S]*Как это работает[\s\S]*Возможности/);
   }
 });
-
-test('Кейсы: у каждого материала есть карточка истории, живое демо и отдельный контакт', async () => {
-  for (const study of caseStudies) {
-    const { slug, product } = study;
-    const html = await read(`cases/${slug}/index.html`);
-    assert.equal([...html.matchAll(/<h1(?:\s[^>]*)?>/g)].length, 1, slug);
-    const blocks = [...html.matchAll(/<section\b[^>]*\bdata-block="([^"]+)"/g)].map(([, name]) => name);
-    assert.deepEqual(blocks, ['case-intro', 'case-context', 'case-solution', 'case-result', 'case-demo', 'other-cases', 'contact']);
-    const intro = html.slice(html.indexOf('data-block="case-intro"'), html.indexOf('data-block="case-context"'));
-    for (const point of Object.values(study.summary)) assert.ok(intro.includes(point), slug);
-    assert.match(html, /href="#demo">Попробовать демо<\/a>/, slug);
-    assert.match(html, /href="#contact">Обсудить похожую задачу<\/a>/, slug);
-    assert.match(html, /<details class="case-demo__details" data-case-demo>/, slug);
-    assert.ok(html.includes(`href="../../products/${product}/"`), slug);
-    assert.ok(html.includes(`data-lab="${products.find(item => item.slug === product).lab}" data-lab-live`), slug);
-    assert.match(html, /<script type="module" src="\.\.\/\.\.\/assets\/labs\.js\?v=/, slug);
-    assert.match(html, /Кейсы основаны на опыте основателя PERKI\. Данные компаний обезличены\./, slug);
-    assert.match(html, /Ежедневно с 05:00 до 18:00 МСК<\/p>/, slug);
-    assert.match(html, /data-email-address>hello@perki\.tech/, slug);
-    assert.match(html, /data-copy-email/, slug);
-    assert.doesNotMatch(html, /data-lead-unavailable|Форма заявки пока недоступна/, slug);
-    assert.doesNotMatch(html, /id="lead-form"|mailto:|09:00–22:00/, slug);
-    const others = html.slice(html.indexOf('data-block="other-cases"'), html.indexOf('<footer'));
-    assert.deepEqual([...others.matchAll(/href="\.\.\/\.\.\/cases\/([^/"#]+)\//g)].map(([, name]) => name),
-      caseStudies.filter(item => item !== study).map(item => item.slug), slug);
+test('Старые адреса содержат только переходы без индексации', async () => {
+  const routes = [['cases/','#solutions'], ...caseStudies.map(c=>['cases/'+c.slug+'/', 'products/'+c.product+'/']),
+    ...products.map(p=>['demos/'+p.slug+'/', 'products/'+p.slug+'/']),
+    ...['products','demos'].map(d=>[d+'/project-map/','products/service-map/'])];
+  for (const [path, target] of routes) {
+    const html = await read(path);
+    assert.match(html,/noindex, follow/);
+    const url = html.match(/refresh" content="0;url=([^"]+)"/)[1];
+    assert.equal(new URL(url,'https://perki.tech/'+path).href,'https://perki.tech/'+target);
+    assert.doesNotMatch(html, /<script|data-lab|<article/);
   }
-});
-
-test('Кейсы: все шесть продуктов ведут к релевантным материалам', async () => {
-  for (const { slug } of products) {
-    const html = await read(`products/${slug}/index.html`);
-    const links = html.match(/<aside[^>]+\bdata-related-cases>([\s\S]*?)<\/aside>/)[1];
-    const expected = caseStudies.filter(study => study.product === slug || study.relatedProducts?.includes(slug));
-    assert.ok(expected.length > 0, slug);
-    assert.deepEqual([...links.matchAll(/href="\.\.\/\.\.\/cases\/([^/"#]+)\//g)].map(([, name]) => name),
-      expected.map(study => study.slug), slug);
-  }
-});
-
-test('Кейсы: визуализации графика и KPI отмечены как тестовые данные', async () => {
-  const [service, motivation] = await Promise.all([read('cases/service-map/index.html'), read('cases/motivation/index.html')]);
-  assert.match(service, /Карта объектов и годовой график · тестовые данные/);
-  assert.match(service, /<img[^>]+land\.svg"[^>]+alt="Карта России с условными точками[^"]+"/);
-  assert.match(motivation, /Два режима · тестовые данные/);
-});
-
-test('CRM-кейс и карточки не раскрывают объём клиентской базы', async () => {
-  for (const route of ['index.html', 'cases/index.html', 'cases/crm-reactivation/index.html']) {
-    assert.doesNotMatch(await read(route), /(?:2[ \u00a0\u202f]?000|1[ \u00a0\u202f]?800) (?:накопленных |карточек|сделок)/iu, route);
-  }
-  const { situation } = caseStudies.find(study => study.slug === 'crm-reactivation');
-  assert.match(situation, /распределением ответственности, контролем сроков и планированием следующих контактов/);
 });

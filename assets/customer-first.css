@@ -89,3 +89,11 @@
   .cf-needs,.cf-terms,.cf-demo-grid,.cf-services,.cf-steps { grid-template-columns: minmax(0,1fr); }
   .estimate-types { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.cf-service { display: flex; flex-direction: column; }
+.cf-service > p { flex: 1; }
+#about { padding-bottom: 0; }
+#about > #contact { margin-top: var(--section-space); }
+
+.cf-hero { padding-bottom: 32px; }
+#cost .section-heading { margin-bottom: 0; }

@@ -390,7 +390,7 @@ button, select { cursor: pointer; }
   .service-list article { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 1160px) {
+@media (max-width: 1279px) {
   :root { --topbar-height: 136px; }
   .topbar__inner {
     --nav-gutter: clamp(12px, 3vw, 20px);
@@ -404,23 +404,37 @@ button, select { cursor: pointer; }
   .topbar__inner > .brand-controls { grid-area: brand; }
   .topbar__actions { grid-area: actions; gap: 2px; }
   .topbar__cta { min-height: 44px; min-width: 0; padding: 5px 8px; font-size: .8125rem; line-height: 1.2; white-space: normal; text-wrap: balance; }
-  .primary-nav { grid-area: nav; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .primary-nav { grid-area: nav; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
   .primary-nav a {
     padding-inline: 3px;
     font-size: .875rem;
     box-shadow: inset 0 1px var(--line);
   }
-  .primary-nav a:not(:nth-child(3n + 1)) { border-inline-start: 1px solid var(--line); }
+  .primary-nav a:not(:nth-child(4n + 1)) { border-inline-start: 1px solid var(--line); }
 }
 
+@media (min-width: 1280px) {
+  .primary-nav { gap: 1px; }
+  .primary-nav a { min-width: min-content; padding-inline: 8px; }
+}
+@media (1280px <= width < 1400px) {
+  .topbar__inner { width: calc(100% - 40px); gap: 12px; }
+  .topbar__inner .primary-nav a { padding-inline: 6px; }
+}
+@media (max-width: 599px) {
+  .primary-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .primary-nav a:nth-child(2) { grid-column: span 2; }
+  .primary-nav a:nth-child(n) { border-inline-start: 1px solid var(--line); }
+  .primary-nav a:is(:first-child,:nth-child(3),:nth-child(6)) { border-inline-start: 0; }
+}
 @media (max-width: 340px) {
   .primary-nav a { font-size: .8125rem; }
 }
 
-@media (width < 320px) {
+@media (width < 390px) {
   :root { --topbar-height: 180px; }
   .primary-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .primary-nav a { border-inline-start: 0; }
+  .primary-nav a:nth-child(n) { grid-column: auto; border-inline-start: 0; }
   .primary-nav a:nth-child(even) { border-inline-start: 1px solid var(--line); }
 }
 

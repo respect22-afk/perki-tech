@@ -38,7 +38,7 @@ function initNavigation() {
       anchors.set(link.hash.slice(1), link);
     }
   }
-  const sections = [...document.querySelectorAll('main section[id]')].filter(section => anchors.has(section.id));
+  const sections = [...document.querySelectorAll('main [data-block][id]')].filter(section => anchors.has(section.id));
   if (!sections.length) return;
 
   const defaultLink = navigation.querySelector('[aria-current]');
@@ -69,26 +69,6 @@ function initNavigation() {
   scheduleUpdate();
 }
 
-function initCalculator() {
-  const calculator = document.querySelector('[data-calculator]');
-  if (!calculator) return;
-
-  const operations = calculator.querySelector('#ops');
-  const minutes = calculator.querySelector('#mins');
-  const operationsValue = calculator.querySelector('#opsOut');
-  const minutesValue = calculator.querySelector('#minsOut');
-  const hours = calculator.querySelector('#hours');
-
-  function update() {
-    operationsValue.value = operations.value;
-    minutesValue.value = minutes.value;
-    hours.value = Math.round(operations.valueAsNumber * minutes.valueAsNumber * 4 / 60);
-  }
-
-  calculator.addEventListener('input', update);
-  update();
-}
-
 function initContactStatus() {
   const status = document.querySelector('[data-contact-status]');
   if (!status) return;
@@ -109,21 +89,6 @@ function initContactStatus() {
 
   update();
   window.setInterval(update, 30_000);
-}
-
-function initCaseDemo() {
-  const demo = document.querySelector('[data-case-demo]');
-  if (!demo) return;
-
-  function openFromHash() {
-    if (location.hash === '#demo') demo.open = true;
-  }
-
-  for (const link of document.querySelectorAll('a[href="#demo"]')) {
-    link.addEventListener('click', () => { demo.open = true; });
-  }
-  window.addEventListener('hashchange', openFromHash);
-  openFromHash();
 }
 
 function initEmailCopy() {
@@ -252,17 +217,6 @@ function initEdition() {
   });
 }
 
-function initResultMotion() {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  document.addEventListener('input', event => {
-    if (reduce.matches) return;
-    const area = event.target.closest('[data-calculator], .lab-kpi-content, .lab-sales');
-    const result = area?.querySelector('#hours, .lab-kpi-receipt, .lab-kpi-compare, .sales-total');
-    if (!result?.animate) return;
-    result.animate([{ opacity: .9 }, { opacity: 1 }], { duration: 175, easing: 'ease-out' });
-  });
-}
-
 function initScrollProgress() {
   const bar = document.querySelector('[data-scroll-progress]');
   if (!bar) return;
@@ -287,9 +241,6 @@ function initScrollProgress() {
 
 initEdition();
 initScrollProgress();
-initResultMotion();
 initNavigation();
-initCalculator();
 initContactStatus();
-initCaseDemo();
 initEmailCopy();
