@@ -66,9 +66,19 @@ for (const { address, overrideSiteURL } of builds) {
        {
         assert.ok(html.includes('property="og:site_name" content="PERKI"'), path);
         assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
-        assert.ok(html.includes(`property="og:image" content="${address}assets/perki-share.png"`), path);
+        assert.ok(html.includes(`property="og:image" content="${address}assets/perki-share-aqua-v1.png"`), path);
         assert.match(html, /property="og:image:width" content="1200"/, path);
         assert.match(html, /property="og:image:height" content="630"/, path);
+        const meta = Object.fromEntries([...html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)"/g)].map(([,k,v])=>[k,v]));
+        assert.equal(meta['og:title'], html.match(/<title>([^<]+)<\/title>/)[1]);
+        assert.equal(meta['og:description'],meta.description);
+        assert.equal(meta['og:image:type'],'image/png');
+        assert.equal(meta['og:image:alt'],'PERKI — Прикладные цифровые инструменты для бизнеса');
+        assert.equal(meta['twitter:card'],'summary_large_image');
+        for (const key of ['title','description','image','image:alt']) {
+          assert.equal(meta['twitter:'+key],meta['og:'+key],path);
+        }
+        assert.doesNotMatch(html,/Усиливаем бизнес технологиями|perki-share\.png|#0047ff/i);
         const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
         for (const [, url] of JSON.stringify(schema).matchAll(/"(?:url|item|@id)":"([^"]+)"/g)) {
           assert.ok(url.startsWith(address) || messengerUrls.includes(url), `${path} → ${url}`);
@@ -78,6 +88,8 @@ for (const { address, overrideSiteURL } of builds) {
         if (studios.length) {
           const [studio] = studios;
           assert.equal(studio['@id'], address + '#studio', path);
+          assert.equal(studio.image,meta['og:image']);
+          assert.ok(!('slogan' in studio));
           assert.equal(studio.email, contacts.email, path);
           assert.deepEqual(studio.sameAs, contactProfiles, path);
           assert.deepEqual(studio.contactPoint.map(point => [point['@type'], point.name, point.url]),
@@ -105,7 +117,7 @@ for (const { address, overrideSiteURL } of builds) {
         if (!pages.has(targetPath)) await access(join(output, targetPath));
       }
     }
-    assert.ok(pages.get('').includes('<title>PERKI — Усиливаем бизнес технологиями</title>'));
+    assert.ok(pages.get('').includes('<title>PERKI — Прикладные цифровые инструменты для бизнеса</title>'));
     const graph = path => JSON.parse(pages.get(path).match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph'];
     const website = graph('').find(node => node['@type'] === 'WebSite');
     assert.equal(website.name, 'PERKI');
@@ -130,7 +142,7 @@ for (const { address, overrideSiteURL } of builds) {
     for (const name of ['labs', 'labs.js', 'labs.css', 'showcase.js', 'case-studies.css', 'interface-preview.css']) {
       await assert.rejects(access(join(output, 'assets', name)), {code:'ENOENT'});
     }
-    const share = await readFile(join(output, 'assets/perki-share.png'));
+    const share = await readFile(join(output, 'assets/perki-share-aqua-v1.png'));
     assert.equal(share.subarray(12, 16).toString('ascii'), 'IHDR');
     assert.deepEqual([share.readUInt32BE(16), share.readUInt32BE(20)], [1200, 630]);
     for (const channel of ['telegram', 'max']) await access(join(output, `assets/contact-${channel}.svg`));

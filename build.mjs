@@ -62,8 +62,8 @@ const studio = {
   '@type': 'Organization',
   '@id': siteBase + '/#studio',
   name: brand.name,
-  slogan: brand.slogan,
-  description: 'Студия цифровых решений для бизнеса',
+  description: brand.description,
+  image: siteBase + '/assets/' + brand.shareImage,
   areaServed: 'RU',
   url: siteBase + '/',
   email: contacts.email,
@@ -159,7 +159,7 @@ if (output.href !== root.href) {
       ...pageAssets,
       'contact-telegram.svg',
       'contact-max.svg',
-      'perki-share.png',
+      brand.shareImage,
     ].map((file) => copyFile(new URL('assets/' + file, root), new URL('assets/' + file, output))),
   );
 }
@@ -225,7 +225,8 @@ function page({
   tracking,
 }) {
   const canonical = escapeHTML(siteBase + path);
-  const shareImage = escapeHTML(siteBase + '/assets/perki-share.png');
+  const shareImage = escapeHTML(siteBase + '/assets/' + brand.shareImage);
+  const shareAlt = escapeHTML(brand.name + ' — ' + brand.positioning);
   const graph = [...schema, path === '/' ? { ...studio, founder: { '@id': founder['@id'] } } : studio];
   const metadata = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2).replaceAll(
     '<',
@@ -251,8 +252,13 @@ function page({
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="PERKI — Усиливаем бизнес технологиями">
+  <meta property="og:image:alt" content="${shareAlt}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHTML(title)}">
+  <meta name="twitter:description" content="${escapeHTML(description)}">
+  <meta name="twitter:image" content="${shareImage}">
+  <meta name="twitter:image:alt" content="${shareAlt}">
+  <meta name="theme-color" content="${brand.palette.ink}">
   ${icons(prefix)}
 
   <link rel="stylesheet" href="${asset(prefix, 'styles.css')}">
@@ -344,10 +350,9 @@ const home =
     ) +
   (showLeadForm ? leadForm() : '');
 const homePage = page({
-  title: `${brand.name} — ${brand.slogan}`,
+  title: `${brand.name} — ${brand.positioning}`,
 
-  description:
-    'PERKI — независимая студия цифровых решений для бизнеса. Помогаем сократить ручную работу, упростить расчёты и отчётность, автоматизировать процессы или создать сайт.',
+  description: brand.description,
   path: '/',
   tracking: { type: 'home' },
   body: home + footer(),
@@ -356,6 +361,7 @@ const homePage = page({
     founder,
     {
       '@type': 'WebSite',
+      description: brand.description,
       name: brand.name,
       url: siteBase + '/',
       inLanguage: 'ru',
@@ -444,7 +450,7 @@ await write('privacy.html', privacyPage);
 
 await write(
   'assets/favicon.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${brand.palette.ink}" d="M0 0h64v64H0z"/><text x="12" y="46" fill="${brand.palette.white}" font-family="Arial,sans-serif" font-weight="700" font-size="46">${escapeHTML(brand.wordmark[0])}</text><path fill="${brand.palette.accent}" d="M45 37h10v10H45z"/></svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${brand.palette.ink}" d="M0 0h64v64H0z"/><text x="12" y="46" fill="${brand.palette.text}" font-family="Arial,sans-serif" font-weight="700" font-size="46">${escapeHTML(brand.wordmark[0])}</text><path fill="${brand.palette.accent}" d="M45 37h10v10H45z"/></svg>\n`,
 );
 
 for (const product of solutions) {

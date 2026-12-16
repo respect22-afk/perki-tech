@@ -1,9 +1,11 @@
 export const brand = {
   name: 'PERKI',
   wordmark: 'perki',
-  slogan: 'Усиливаем бизнес технологиями',
+  positioning: 'Прикладные цифровые инструменты для бизнеса',
+  description: 'Дополняем Excel, CRM и учётные системы для малого и среднего бизнеса. Объединяем данные и автоматизируем расчёты, отчётность и рабочие процессы.',
+  shareImage: 'perki-share-aqua-v1.png',
   siteURL: 'https://perki.tech',
-  palette: { white: '#FFFFFF', ink: '#101010', accent: '#0047FF' },
+  palette: { text: '#F2F4F3', ink: '#1D2125', accent: '#85CED1', copper: '#D98245' },
 };
 
 export const products = [
