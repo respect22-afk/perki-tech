@@ -3,11 +3,13 @@
 /products/
 /cases/
 /demos/
+/estimate/
 /robots.txt
 /sitemap.xml
 /assets/theme.css
 /assets/favicon.svg
 /dist/
+/dist-review/
 node_modules/
 .env
 .env.*

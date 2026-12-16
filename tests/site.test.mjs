@@ -26,9 +26,8 @@ test('Открытая навигация сохраняет шесть разд
     assert.doesNotMatch(html, /aria-controls="primary-nav"/, path);
     const links = [...navigation.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(([, href, , label]) => [label.replaceAll('\u00a0', ' '), href]), [
-      ['Решения', prefix + '#solutions'], ['Кейсы', prefix + 'cases/'],
-      ['Подход', prefix + '#process'], ['Бизнес и технологии', prefix + '#insights'],
-      ['Возможности', prefix + '#services'], ['Контакты', (localContact ? '' : prefix) + '#contact'],
+      ['Бизнес‑задачи', prefix + '#tasks'], ['Решения', prefix + '#solutions'], ['Кейсы', prefix + 'cases/'],
+      ['Как работаем', prefix + '#process'], ['Бизнес и технологии', prefix + '#insights'], ['О PERKI', prefix + '#about'],
     ], path);
     assert.deepEqual(links.filter(([, , attributes]) => attributes.includes('aria-current='))
       .map(([, , attributes, label]) => [label, attributes.match(/aria-current="([^"]+)"/)[1]]),
@@ -41,7 +40,7 @@ test('Контакты предлагают копирование адреса 
   for (const { slug } of products) {
     const page = await read(`products/${slug}/index.html`);
     pages.push(page);
-    assert.match(page, /href="#contact">Обсудить внедрение/);
+    assert.match(page, /href="#contact">Обсудить задачу/);
     assert.ok(page.indexOf('id="contact"') < page.indexOf('Другие решения'), slug);
   }
   for (const page of pages) {

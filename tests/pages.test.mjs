@@ -13,7 +13,7 @@ import { products } from '../src/site.mjs';
 const run = promisify(execFile);
 const builder = fileURLToPath(new URL('../build.mjs', import.meta.url));
 const caseRoutes = ['cases/', ...caseStudies.map(({ slug }) => `cases/${slug}/`)];
-const indexed = ['', ...products.map(({ slug }) => `products/${slug}/`), 'privacy.html', ...caseRoutes];
+const indexed = ['', ...products.map(({ slug }) => `products/${slug}/`), 'privacy.html', ...caseRoutes, 'estimate/'];
 const embeds = new Map(products.map(({ slug }) => [`demos/${slug}/`, `products/${slug}/`]));
 const legacyPath = 'products/project-map/';
 embeds.set('demos/project-map/', 'products/service-map/');
@@ -61,7 +61,7 @@ for (const { address, overrideSiteURL } of builds) {
     const pages = new Map(await Promise.all([...indexed, ...unindexed.keys()].map(async path => [
       path, await read(!path || path.endsWith('/') ? `${path}index.html` : path),
     ])));
-    assert.deepEqual((await readdir(output)).sort(), ['assets', 'cases', 'demos', 'favicon.ico', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
+    assert.deepEqual((await readdir(output)).sort(), ['assets', 'cases', 'demos', 'estimate', 'favicon.ico', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
     const sitemap = await read('sitemap.xml');
     assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url), indexed.map(path => address + path));
     assert.ok((await read('robots.txt')).includes(`Sitemap: ${address}sitemap.xml`));
@@ -225,4 +225,20 @@ test('Согласие и один локальный загрузчик пок�
   assert.match(legacy, /url=\.\.\/service-map\/\?view=board#demo/);
   assert.doesNotMatch(legacy, /analytics\.mjs|analytics-consent/);
   await access(join(output, 'assets/analytics.mjs'));
+});
+
+test('Публикация через Pages блокируется при флагах сбора данных или превью', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'perki-pages-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const env = { ...process.env, GITHUB_ACTIONS: 'true', PERKI_REVIEW: 'false', SITE_URL: 'https://perki.tech',
+    LEAD_FORM_PUBLIC: 'false', ANALYTICS_METRIKA_PUBLIC: 'false', ANALYTICS_GOOGLE_PUBLIC: 'false' };
+  const publish = overrides => run(process.execPath, [builder, '--output', 'dist'], { cwd, env: { ...env, ...overrides } });
+  for (const flag of ['LEAD_FORM_PUBLIC', 'ANALYTICS_METRIKA_PUBLIC', 'ANALYTICS_GOOGLE_PUBLIC', 'PERKI_REVIEW']) {
+    await assert.rejects(publish({ [flag]: 'true', SITE_URL: 'http://localhost:7901' }), /Публикация PERKI 3.1/);
+  }
+  await assert.rejects(access(join(cwd, 'dist')), { code: 'ENOENT' });
+  await publish({});
+  const page = await readFile(join(cwd, 'dist', 'estimate', 'index.html'), 'utf8');
+  assert.match(page, /project-estimate\.mjs/);
+  assert.doesNotMatch(page, /noindex|lead-form\.mjs|analytics\.mjs/);
 });

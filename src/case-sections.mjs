@@ -47,7 +47,7 @@ export function caseListing(prefix = '', { catalog = false, crumbs = '' } = {}) 
     <div class="wrap">
       ${crumbs}
       <div class="case-listing__header">
-        <${tag} class="case-listing__title" id="cases-title">${heading(caseCatalog.heading[0])} <span>${heading(caseCatalog.heading[1])}</span></${tag}>
+        <${tag} class="case-listing__title" id="cases-title">${catalog ? `${heading(caseCatalog.heading[0])} <span>${heading(caseCatalog.heading[1])}</span>` : 'Как решаем реальные задачи бизнеса'}</${tag}>
         <div class="case-listing__intro">
           ${(catalog ? caseCatalog.intro : [caseCatalog.summary]).map(text => `<p>${escapeHTML(text)}</p>`).join('')}
           <p class="case-source">${escapeHTML(caseCatalog.source)}</p>
