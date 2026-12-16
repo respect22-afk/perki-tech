@@ -41,6 +41,21 @@ for (const id of order) {
   });
   types.append(b);
 }
+// Native select remains focusable and handles touch. Its closed label can span lines.
+function wrapChoice(select) {
+  const box = el('span', 'choice-box');
+  const label = el('span', 'choice-value');
+  label.setAttribute('aria-hidden', 'true');
+  select.replaceWith(box);
+  box.append(select, label);
+  const sync = () => {
+    label.textContent = select.selectedOptions[0]?.textContent || '';
+  };
+  select.addEventListener('change', sync);
+  sync();
+  return sync;
+}
+const syncScenario = wrapChoice(scenarioSelect);
 function render() {
   const item = catalog[type],
     sc = item.scenarios[scenario()],
@@ -53,6 +68,7 @@ function render() {
     ),
   );
   scenarioSelect.value = scenario();
+  syncScenario();
   for (const fold of document.querySelectorAll('.mobile-fold')) fold.open = !narrow.matches;
   $('#intro').textContent = sc.intro;
   fields.replaceChildren();
@@ -68,6 +84,7 @@ function render() {
     s.add(new Option('Пока не знаю', 'help'));
     s.value = saved.choices?.[i] === null ? 'help' : String(saved.choices?.[i] ?? 0);
     l.append(s, el('small'));
+    wrapChoice(s);
     fields.append(l);
   });
   sc.extras.forEach((o, i) => {
@@ -216,8 +233,7 @@ $('#discuss').addEventListener('click', () => {
   if (!p.hidden) p.querySelector('a').focus();
   adjustSticky();
 });
-const ribbon = document.querySelector('.estimate-hero .ribbon-hero'),
-  mobileSummary = $('#mobile-estimate'),
+const mobileSummary = $('#mobile-estimate'),
   mobileAmount = $('#mobile-amount');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)'),
   narrow = matchMedia('(max-width: 900px)'),
@@ -227,12 +243,6 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)'),
 let motionFrame = 0;
 function refreshPresentation() {
   motionFrame = 0;
-  const top = ribbon.parentElement.getBoundingClientRect();
-  const offset = innerHeight / 2 - top.top - top.height / 2;
-  const d = reduced.matches || !floatMedia.matches ? 0 : Math.max(-34, Math.min(34, offset * 0.075)),
-    x = reduced.matches || !floatMedia.matches ? 0 : Math.max(-46, Math.min(46, offset * 0.095));
-  ribbon.style.setProperty('--drift', d + 'px');
-  ribbon.style.setProperty('--drift-x', x + 'px');
   const r = $('#result').getBoundingClientRect();
   mobileSummary.hidden = !(narrow.matches && r.top > innerHeight * 0.72);
 }

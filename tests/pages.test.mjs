@@ -51,7 +51,17 @@ for (const { address, overrideSiteURL } of builds) {
     assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url), indexed.map(path => address + path));
     assert.ok((await read('robots.txt')).includes(`Sitemap: ${address}sitemap.xml`));
 
+    const home = pages.get('');
+    assert.match(home, /для малого и среднего бизнеса<\/span><\/h1>/);
+    assert.deepEqual([...home.matchAll(/class="metal-field diagonal-pair (?:left|right) (\w+)-pair"/g)].map(m=>m[1]),
+      ['hero','process','cost','about']);
+    for (const angle of [45, 50]) {
+      assert.equal(home.split('rotate(-' + angle + ')').length - 1, 3);
+      assert.equal(home.split('rotate(' + angle + ')').length - 1, 1);
+    }
     for (const [path, html] of pages) {
+      assert.doesNotMatch(html, /[↗↓]|ribbon-transition|metalRibbon|{{(?:ARROW|DOWN|PAIR)/, path);
+      assert.match(html, /<svg class="direction-icon"[^>]+stroke="currentColor"[^>]+aria-hidden="true"/, path);
       assert.doesNotMatch(html, /id="analytics-consent"|assets\/analytics\.mjs|googletagmanager\.com|mc\.yandex\.ru/, path);
       assert.doesNotMatch(html, /href="(?:tel|mailto):|data-contact-channel="phone"|"telephone":/, path);
       assert.doesNotMatch(html, /Форма заявки пока недоступна|id="lead-form"/, path);

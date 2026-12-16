@@ -1029,50 +1029,6 @@ h2 {
   position: relative;
   z-index: 1;
 }
-.ribbon {
-  position: absolute;
-  pointer-events: none;
-  z-index: 0;
-  will-change: transform;
-  transform: translate3d(0, var(--drift, 0px), 0);
-  width: 800px;
-  opacity: 0.38;
-}
-.ribbon svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.ribbon-hero {
-  right: -260px;
-  top: -150px;
-  width: 1040px;
-  opacity: 0.82;
-  mask-image: linear-gradient(90deg, transparent 5%, black 45%);
-}
-.ribbon-left {
-  left: -570px;
-  bottom: -260px;
-  transform: translate3d(0, var(--drift, 0px), 0) rotate(25deg);
-  opacity: 0.28;
-}
-.ribbon-right {
-  right: -575px;
-  top: -110px;
-  transform: translate3d(0, var(--drift, 0px), 0) rotate(-23deg);
-  opacity: 0.6;
-}
-.ribbon-cost {
-  right: -385px;
-  bottom: -300px;
-  opacity: 0.46;
-}
-.ribbon-end {
-  left: -460px;
-  bottom: -285px;
-  opacity: 0.48;
-  transform: translate3d(0, var(--drift, 0px), 0) rotate(12deg);
-}
 .solution-page .hero {
   padding: 52px 0 45px;
 }
@@ -1142,10 +1098,6 @@ h2 {
   align-items: center;
   gap: 12px;
 }
-.feature-list li:before {
-  content: '↗';
-  color: var(--aqua);
-}
 .solution-bottom {
   display: flex;
   justify-content: space-between;
@@ -1154,12 +1106,6 @@ h2 {
 }
 .solution-bottom h2 {
   margin-bottom: 8px;
-}
-.solution-page .ribbon-hero {
-  opacity: 0.3;
-}
-.solution-page .ribbon-end {
-  opacity: 0.35;
 }
 .solution-page .nav a[data-main='solutions'] {
   color: var(--aqua);
@@ -1170,10 +1116,6 @@ h2 {
   }
   .hero h1 {
     font-size: clamp(2.3rem, 4.2vw, 3.4rem);
-  }
-  .ribbon-hero {
-    right: -440px;
-    opacity: 0.43;
   }
   .about {
     gap: 18px;
@@ -1252,28 +1194,6 @@ h2 {
   .contact {
     padding: 22px;
   }
-  .ribbon {
-    width: 540px;
-    opacity: 0.26;
-  }
-  .ribbon-hero {
-    right: -340px;
-    top: 80px;
-  }
-  .ribbon-left {
-    left: -430px;
-  }
-  .ribbon-right {
-    right: -430px;
-  }
-  .ribbon-cost {
-    right: -350px;
-    bottom: -150px;
-  }
-  .ribbon-end {
-    left: -350px;
-    bottom: -170px;
-  }
   .solution-bottom {
     align-items: flex-start;
     flex-direction: column;
@@ -1298,9 +1218,6 @@ h2 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ribbon {
-    --drift: 0px !important;
-  }
   .card:hover {
     transform: none;
   }
@@ -1589,10 +1506,6 @@ h2 {
     font-size: 0;
     gap: 0;
     min-width: 32px;
-  }
-  .bar .btn:after {
-    content: '↗';
-    font-size: 16px;
   }
   .bar .btn {
     padding: 6px 10px;
@@ -1942,33 +1855,7 @@ footer {
   background: #111314;
   border-color: #303436;
 }
-.ribbon-hero {
-  opacity: 1;
-  right: -170px;
-  top: -190px;
-  width: 1030px;
-  mask-image: linear-gradient(90deg, transparent 4%, black 42%);
-}
-.ribbon-left,
-.ribbon-right,
-.ribbon-cost,
-.ribbon-end {
-  opacity: 0.42;
-}
-@media (max-width: 760px) {
-  .ribbon-hero {
-    right: -390px;
-    top: 10px;
-    width: 650px;
-    opacity: 0.5;
-  }
-  .ribbon-left,
-  .ribbon-right,
-  .ribbon-cost,
-  .ribbon-end {
-    opacity: 0.25;
-  }
-}
+
 
 /* Iteration 06: approved compact actions and distinct terms/FAQ columns. */
 .solution .solution-cta {
@@ -2127,12 +2014,6 @@ body:not(.solution-page) .hero {
 .start a {
   padding: 19px 0;
 }
-.ribbon-hero {
-  opacity: 0.9;
-  top: -115px;
-  right: -340px;
-  width: 1100px;
-}
 .hero h1 span {
   background: none;
   -webkit-text-fill-color: var(--aqua);
@@ -2285,27 +2166,6 @@ body:not(.solution-page) #insights {
 }
 .outside-catalog p {
   font-size: 15px;
-}
-.ribbon-transition {
-  height: clamp(80px, 11vw, 155px);
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 50% 50%, #24414644, transparent 60%), #151718;
-}
-.transition-ribbon {
-  width: clamp(850px, 115vw, 1650px);
-  left: 50%;
-  top: 50%;
-  opacity: 0.73;
-  transform: translate(-50%, calc(-50% + var(--drift, 0px))) rotate(-12deg);
-}
-.rt-two .transition-ribbon {
-  transform: translate(-50%, calc(-50% + var(--drift, 0px))) rotate(7deg);
-  opacity: 0.62;
-}
-.rt-two {
-  background: radial-gradient(ellipse at 80% 50%, #5f33293b, transparent 55%), #151718;
 }
 #process .steps {
   gap: 26px;
@@ -2664,13 +2524,6 @@ body:not(.solution-page) #insights {
     padding: 20px 0;
     gap: 14px;
   }
-  .ribbon-transition {
-    height: 85px;
-  }
-  .transition-ribbon {
-    width: 850px;
-    opacity: 0.5;
-  }
   #process .steps {
     margin-top: 20px;
     gap: 0;
@@ -2750,10 +2603,6 @@ body:not(.solution-page) #insights {
     min-width: 32px;
     padding: 6px 10px;
   }
-  .bar .btn:after {
-    font-size: 16px;
-    content: '↗';
-  }
   .hero h1 {
     overflow-wrap: normal;
   }
@@ -2765,31 +2614,11 @@ body:not(.solution-page) #insights {
   .arrived {
     animation: none !important;
   }
-  .transition-ribbon {
-    --drift: 0px !important;
-  }
   .calc-visual {
     transform: none;
   }
 }
 
-.transition-ribbon,
-.rt-two .transition-ribbon {
-  width: 110%;
-  height: 100%;
-  left: 50%;
-  top: 0;
-  transform: translate(-50%, calc(var(--drift, 0px) * 0.16));
-  opacity: 0.85;
-  mask-image: linear-gradient(90deg, transparent, black 13%, black 87%, transparent);
-}
-.transition-ribbon svg {
-  height: 100%;
-  width: 100%;
-}
-.ribbon-transition {
-  height: clamp(82px, 10vw, 145px);
-}
 @keyframes step-glint {
   0%,
   100% {
@@ -2828,23 +2657,6 @@ body:not(.solution-page) #insights {
     radial-gradient(ellipse at 82% 18%, #a45a3259 0%, transparent 40%),
     radial-gradient(ellipse at 90% 80%, #164e5455, transparent 46%),
     linear-gradient(112deg, #151718 30%, #111314 100%);
-}
-.rt-two {
-  background: radial-gradient(ellipse at 80% 50%, #a65c3945, transparent 60%), #151718;
-}
-.ribbon {
-  transition: transform 0.16s ease-out;
-}
-.ribbon-hero {
-  transform: translate3d(var(--drift-x, 0px), var(--drift, 0px), 0);
-}
-.transition-ribbon,
-.rt-two .transition-ribbon {
-  width: 120%;
-  height: 145%;
-  top: -22.5%;
-  transform: translate(calc(-50% + var(--drift-x, 0px)), var(--drift, 0px));
-  opacity: 0.85;
 }
 @media (min-width: 761px) {
   #terms .terms-layout {
@@ -2934,11 +2746,6 @@ body:not(.solution-page) #insights {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ribbon {
-    transition: none !important;
-    --drift: 0px !important;
-    --drift-x: 0px !important;
-  }
   .start,
   .calc-visual {
     transform: none !important;
@@ -2948,10 +2755,6 @@ body:not(.solution-page) #insights {
 
 /* Mobile-only readability adjustment. */
 @media (max-width: 760px) {
-  .hero .ribbon-hero {
-    opacity: 0.23;
-    mask-image: linear-gradient(90deg, transparent 5%, black 78%);
-  }
   .hero h1 span {
     background: none;
     -webkit-text-fill-color: var(--aqua);

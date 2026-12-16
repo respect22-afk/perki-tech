@@ -15,11 +15,6 @@
   color: var(--muted);
   max-width: 700px;
 }
-.estimate-hero .ribbon-hero {
-  opacity: 0.45;
-  top: -280px;
-  right: -220px;
-}
 .estimate-work {
   padding: 20px 0 30px;
 }
@@ -334,9 +329,6 @@ input:focus-visible {
   .estimate-grid .estimate-result {
     position: static;
   }
-  .estimate-hero .ribbon-hero {
-    opacity: 0.25;
-  }
   .estimate-hero h1 {
     max-width: 100%;
   }
@@ -516,14 +508,6 @@ body.estimate-page .estimate-hero {
 .estimate-hero .crumb {
   margin-bottom: 18px;
 }
-.estimate-hero .ribbon-hero {
-  opacity: 0.68;
-  top: -295px;
-  right: -130px;
-  transform: translate3d(var(--drift-x, 0px), var(--drift, 0px), 0);
-  transition: transform 0.16s ease-out;
-  pointer-events: none;
-}
 .estimate-work {
   padding: 34px 0 64px;
 }
@@ -691,12 +675,6 @@ body.estimate-page .estimate-hero {
   .estimate-grid .card {
     padding: 22px;
   }
-  .estimate-hero .ribbon-hero {
-    right: -360px;
-    top: -190px;
-    width: 810px;
-    opacity: 0.5;
-  }
   .estimate-work {
     padding: 22px 0 36px;
   }
@@ -791,9 +769,6 @@ body.estimate-page .estimate-hero {
   .separator {
     margin: 22px 0;
   }
-  .estimate-hero .ribbon-hero {
-    opacity: 0.28;
-  }
   .bar .btn .turn-arrow {
     display: none;
   }
@@ -802,10 +777,6 @@ body.estimate-page .estimate-hero {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .estimate-hero .ribbon-hero {
-    transform: none !important;
-    transition: none !important;
-  }
   .estimate-grid .estimate-result {
     transform: none !important;
     transition: none !important;
@@ -828,7 +799,65 @@ body.estimate-page .estimate-hero {
   .first-step h2 {
     margin: 0;
   }
-  .estimate-hero .ribbon-hero {
-    opacity: 0.22;
+}
+/* Allow full option names and prices without replacing the native picker. */
+.field > .choice-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 400;
+  font-size: 15px;
+}
+.choice-box select,
+.choice-value {
+  grid-area: 1 / 1;
+}
+@media (forced-colors: none) {
+  .field .choice-box select {
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .choice-value {
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    padding: 10px 32px 10px 10px;
+    min-height: 46px;
+    border: 1px solid #485255;
+    border-radius: 8px;
+    line-height: 1.4;
+    position: relative;
+    background: #171b1d;
+    color: var(--text);
+  }
+  .choice-value::after {
+    content: '';
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    right: 13px;
+    top: calc(50% - 6px);
+    transform: rotate(45deg);
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+  }
+  .scenario-field .choice-value {
+    border-color: #5a8588;
+    background: #203034;
+    font-weight: 600;
+  }
+  .choice-box select:focus-visible + .choice-value {
+    outline: 2px solid var(--aqua);
+    outline-offset: 2px;
+  }
+}
+@media (forced-colors: active) {
+  .choice-value {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .field > .choice-box {
+    font-size: 16px;
   }
 }

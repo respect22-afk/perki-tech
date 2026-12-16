@@ -1,3 +1,4 @@
+import { decorate } from './src/decor.mjs';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
@@ -277,7 +278,7 @@ function page({
   <script type="application/ld+json">${metadata}</script>
 </head>
 <body class="${estimate ? 'estimate-page' : path === '/' ? 'home-page' : 'solution-page'}" data-email="${escapeHTML(contacts.email)}">
-${body}${
+${decorate(body)}${
     analytics.enabled
       ? '\n' +
         analyticsPanel(analytics, {
