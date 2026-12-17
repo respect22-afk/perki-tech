@@ -298,7 +298,25 @@ if (!motion.matches && 'IntersectionObserver' in window) {
 const floatMedia = matchMedia(
   '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
 );
-for (const card of document.querySelectorAll('.start,.calc-visual')) {
+const startPanel = document.querySelector('.home-page aside.start');
+if (startPanel) {
+  const glowMedia = matchMedia('(min-width: 761px) and ' + floatMedia.media);
+  const hide = () => startPanel.classList.remove('has-glow');
+  const follow = (event) => {
+    if (!glowMedia.matches || event.pointerType !== 'mouse') return hide();
+    const rect = startPanel.getBoundingClientRect();
+    startPanel.style.setProperty('--shine-x', event.clientX - rect.left - startPanel.clientLeft + 'px');
+    startPanel.style.setProperty('--shine-y', event.clientY - rect.top - startPanel.clientTop + 'px');
+    startPanel.classList.add('has-glow');
+  };
+  startPanel.addEventListener('pointerenter', follow);
+  startPanel.addEventListener('pointermove', follow);
+  startPanel.addEventListener('pointerleave', hide);
+  startPanel.addEventListener('pointercancel', hide);
+  glowMedia.addEventListener('change', hide);
+  window.addEventListener('blur', hide);
+}
+for (const card of document.querySelectorAll('.calc-visual')) {
   let bounds = null;
   const reset = () => {
     bounds = null;

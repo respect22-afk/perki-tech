@@ -673,10 +673,27 @@ body.home-page .hero {
   max-width: 660px;
 }
 .home-page .hero .start {
+  isolation: isolate;
   padding: 20px 21px 10px;
   border-radius: 20px;
   border-color: #85ced145;
   background: linear-gradient(145deg, #293638ed, #1c2226fa);
+}
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-page .start::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(ellipse 165px 120px at var(--shine-x, 50%) var(--shine-y, 50%), #92e2e024, transparent);
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+  }
+  .home-page .start.has-glow::after {
+    opacity: 1;
+  }
 }
 .home-page .start h2 {
   font-size: 22px;

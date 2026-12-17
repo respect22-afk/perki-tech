@@ -2708,7 +2708,6 @@ body:not(.solution-page) #insights {
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .start,
   .calc-visual {
     --rx: 0deg;
     --ry: 0deg;
@@ -2726,18 +2725,12 @@ body:not(.solution-page) #insights {
   .calc-visual {
     --ry: -5deg;
   }
-  .start.is-floating,
   .calc-visual.is-floating {
     --lift: -7px;
     border-color: #86c5c6;
     box-shadow:
       0 28px 55px #0008,
       inset 0 1px 0 #b5ffff30;
-  }
-  .start.is-floating {
-    background:
-      radial-gradient(ellipse at var(--shine-x) var(--shine-y), #92e2e018, transparent 55%),
-      linear-gradient(145deg, #293638, #1b2022 72%);
   }
   .calc-visual.is-floating {
     background:
