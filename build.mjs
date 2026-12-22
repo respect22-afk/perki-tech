@@ -497,3 +497,16 @@ await write(
 );
 
 console.log(`Собрано страниц: ${paths.length}`);
+
+// Standalone album. Keep it out of the landing page and sitemap.
+if (output.href !== root.href) {
+  const folder = new URL('album/', root);
+  await mkdir(new URL('album/', output), {recursive:true});
+  for (const name of ['index.html','app.js','open.js','nunito.woff','caveat.woff','caveat-license.txt','nunito-license.txt']) {
+    await copyFile(new URL(name, folder),new URL('album/'+name, output));
+  }
+  const {readdir} = await import('node:fs/promises');
+  const chunks = (await readdir(folder)).filter(f=>/^part-\d+\.bin$/.test(f)).sort();
+  if (!chunks.length) throw Error('Missing album data');
+  await write('album/pages.bin',Buffer.concat(await Promise.all(chunks.map(f=>readFile(new URL(f,folder))))));
+}

@@ -46,7 +46,7 @@ for (const { address, overrideSiteURL } of builds) {
     const pages = new Map(await Promise.all(indexed.map(async path => [
       path, await read(!path || path.endsWith('/') ? `${path}index.html` : path),
     ])));
-    assert.deepEqual((await readdir(output)).sort(), ['assets', 'cases', 'demos', 'estimate', 'favicon.ico', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
+    assert.deepEqual((await readdir(output)).sort(), ['album', 'assets', 'cases', 'demos', 'estimate', 'favicon.ico', 'index.html', 'privacy.html', 'products', 'robots.txt', 'sitemap.xml']);
     const sitemap = await read('sitemap.xml');
     assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url), indexed.map(path => address + path));
     assert.ok((await read('robots.txt')).includes(`Sitemap: ${address}sitemap.xml`));

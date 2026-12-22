@@ -1,0 +1,65 @@
+<!doctype html><html lang="ru"><head><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#fcfaf5"><meta name="apple-mobile-web-app-capable" content="yes"><title>Для тебя · Альбом</title>
+<style>
+@font-face{font-family:pen;src:url(caveat.woff)}@font-face{font-family:soft;src:url(nunito.woff)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+body{margin:0;color:#43394b;font:16px soft,system-ui;background:#f6f1ea;overflow:hidden}
+button,input{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;border-radius:14px;padding:0 10px}
+button:active{transform:scale(.96)}button:disabled{opacity:.33}button:hover:not(:disabled):not(.on):not(.swatch){background-color:#eae2ed}button.on,#export{background:#654782;color:#fff}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#app{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+header,footer,.row{display:flex;align-items:center;gap:10px}
+header{height:74px;padding:0 24px;flex-shrink:0;background:#fffcf8;border-bottom:1px solid #e6ddd9}
+.logo{font: bold 34px pen,cursive;display:flex;align-items:center;gap:9px;white-space:nowrap;color:#573c68;margin-right:14px}
+.logo svg{width:39px;height:43px;stroke:none}
+#album{background:#eee7f2;color:#583d72;padding:0 15px}
+#export{padding:0 17px}
+#status{font-size:14px;color:#736c79;margin-left:auto}
+main{flex:1;position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 90% 20%,#eadff599,transparent 58%),radial-gradient(ellipse at 5% 90%,#f8e1cebb,transparent 48%),#f3ede7}
+main:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#a1847928 .85px,transparent 1px);background-size:16px 16px}
+#view{position:absolute;inset:0;touch-action:none;overflow:hidden}
+#paper{position:absolute;transform-origin:0 0;background:white;box-shadow:0 5px 16px #56394722,0 1px 3px #442c4420;cursor:crosshair}
+canvas{display:block;width:100%;height:100%}#lines{position:absolute;inset:0;pointer-events:none}
+.float{position:absolute;display:flex;align-items:center;background:#fffcf9fa;padding:6px;border-radius:22px;box-shadow:0 3px 14px #57345312,0 1px 3px #57345310}
+#tools{flex-direction:column;left:18px;top:50%;transform:translateY(-50%);gap:3px}
+#tools button{width:57px;height:58px;flex-direction:column;gap:3px;font-size:12px}
+#history{right:18px;top:18px}#zoom{bottom:18px;right:18px}#fit{font-size:14px;padding:0 4px;min-width:56px}#label{position:absolute;top:19px;left:22px;color:#645273;font: bold 25px pen;pointer-events:none}
+#widthBox{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding-top:8px;border-top:1px solid #e8dfd9}
+#width{width:105px;transform:rotate(-90deg);height:44px;accent-color:#684783;margin:32px -25px}
+#sample{display:grid;place-items:center;height:32px}#dot{border-radius:100%}
+footer{background:#fffcf8;padding:14px 22px;justify-content:center;box-shadow:0 -1px 1px #5432520c;z-index:2;flex-shrink:0}
+#swatches{display:flex;gap:clamp(7px,1vw,17px);padding:7px;align-items:center}
+.swatch,#picker{min-width:0;width:clamp(32px,3.8vw,48px);min-height:0;aspect-ratio:1;border-radius:100%;box-shadow:inset 0 0 0 1px #35284114;display:block;padding:0}
+.swatch.sel,#picker.sel{outline:2px solid #574166;outline-offset:3px}
+#picker{background:conic-gradient(#ff6577,#ffe993,#84dfa0,#64c1fa,#ab8af1,#ff6577);position:relative;flex-shrink:0;display:grid;place-items:center}
+#picker span{display:grid;place-items:center;width:66%;height:66%;border-radius:50%;background:white;font:22px/1 system-ui}#color{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#groups{border-right:1px solid #e5dcdb;padding-right:15px;min-width:128px;border-radius:0;font-size:15px}
+#groups svg{width:16px}
+#overlay{position:fixed;inset:0;z-index:8;background:#2c193f55;display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+[hidden]{display:none!important}
+section{width:min(94vw,980px);max-height:91%;border-radius:26px;background:#fcf8f2;overflow:auto;padding:20px 26px 26px;box-shadow:0 20px 80px #39204a30}
+section.small{width:min(94vw,490px)}
+h2{font: bold 36px pen;margin:0 auto 0 0;color:#583e70}p{line-height:1.48}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:22px 15px;margin-top:18px}
+#grid button{flex-direction:column;padding:0;font-size:15px;position:relative;gap:9px}
+#grid img{width:100%;aspect-ratio:3/4;background:white;border-radius:12px;box-shadow:0 3px 9px #3d274418;object-fit:contain}
+#grid .current img{outline:3px solid #8261a2;outline-offset:2px}
+#grid i{position:absolute;top:6px;right:6px;width:25px;height:25px;background:#664683;color:#fff;border-radius:100%;font:16px/25px system-ui}
+#notice{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border-radius:16px;background:#473554;color:white;padding:11px 18px;font-size:15px;pointer-events:none;text-align:center;max-width:80%;width:max-content}
+#finger{width:21px;height:21px;accent-color:#674580}a{color:#694680}#result{max-height:46vh;max-width:100%;display:block;margin:14px auto;user-select:auto;-webkit-touch-callout:default;-webkit-user-select:auto}
+@media(max-width:1020px){header{height:66px;padding:0 14px;gap:6px}.logo{font-size:28px;margin-right:5px}#tools{left:10px}#zoom,#history{right:10px}#zoom button{min-width:36px;padding:0 5px}#label{display:none}footer{padding:12px 8px;gap:5px}#groups{min-width:106px;padding:0 8px}#grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){#status{font-size:0}.logo{font-size:25px}#export span, #groups span{display:none}#export,#album{padding:0 10px}#groups{min-width:40px}#swatches{flex-wrap:wrap;justify-content:center;gap:11px;max-width:343px}.swatch{width:30px}#picker{width:33px}#tools{left:5px;gap:0;padding:4px}#tools button{height:44px;width:44px;font-size:0;gap:0}#zoom{bottom:5px}#history{top:5px}#grid{grid-template-columns:repeat(2,1fr)}header{gap:1px;padding:0 6px}.logo svg{width:27px}.logo{gap:3px}section{padding:14px}}
+@media(max-height:660px){header{height:52px}footer{padding:3px}#widthBox{display:none}#tools button{height:44px;font-size:0;gap:0}#label{display:none}#grid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:700px) and (orientation:portrait){#zoom,#history{flex-direction:column;right:12px;width:62px}#tools{left:10px}#label{display:none}}
+#grid button{min-width:0} #tools .on{background:#654782} #tools button{font-size:13px} @media(max-width:760px),(max-height:660px){#tools button{font-size:0}} </style></head>
+<body><div id="gate" style="text-align:center;padding:30vh 20px 10px"><h1 style="font: bold 40px pen">Личный альбом</h1><p id="msg">Открой полную ссылку из сообщения</p></div><div id="app" hidden>
+<header><div class="logo"><svg viewBox="0 0 48 52"><path fill="#755596" d="M22 44Q12 29 5 26C-3 15 11 8 19 18C17 0 36 2 31 19C45 10 51 24 39 30Q29 33 22 44Z"/><path fill="#f3c3a7" d="M22 37Q8 23 14 21Q18 19 22 25Q25 13 29 19Q32 21 22 37"/><path fill="#ce884c" d="M40 1Q40 9 47 10Q40 11 40 18Q38 11 32 10Q39 9 40 1M9 34Q10 40 16 41Q10 42 9 48Q8 42 2 41Q8 40 9 34"/></svg>Для тебя</div>
+<button id="album" data-icon="grid">Альбом</button><span id="status"></span><button id="info" data-icon="info" aria-label="Как рисовать"></button><button id="export" data-icon="save" aria-label="Сохранить PNG"><span>Сохранить PNG</span></button></header>
+<main><div id="view"><div id="paper"><canvas id="paint"></canvas><canvas id="lines"></canvas></div></div>
+<div id="label"></div>
+<div class="float" id="tools"><button data-icon="brush" class="on">Кисть</button><button data-icon="fill">Заливка</button><button data-icon="erase">Ластик</button><button data-icon="pick">Пипетка</button><button data-icon="hand">Рука</button><div id="widthBox"><div id="sample"><div id="dot"></div></div><input id="width" aria-label="Размер кисти" type="range" min="2" max="140" value="34"></div></div>
+<div class="float" id="history"><button id="undo" data-icon="undo" aria-label="Отменить" disabled></button><button id="redo" data-icon="redo" aria-label="Повторить" disabled></button></div>
+<div class="float" id="zoom"><button id="minus" data-icon="minus" aria-label="Уменьшить"></button><button id="fit" title="По размеру экрана">100%</button><button id="plus" data-icon="plus" aria-label="Увеличить"></button></div><div id="notice" hidden></div></main>
+<footer><button id="groups" data-icon="palette" aria-label="Сменить палитру"><span>Пастель</span> ›</button><div id="swatches"></div><label id="picker"><span>+</span><input id="color" type="color" aria-label="Свой цвет"></label></footer>
+</div><div id="overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="Закрыть"></button></div><div id="body"></div></section></div>
+<script src="open.js"></script></body></html>
